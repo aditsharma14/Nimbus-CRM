@@ -314,3 +314,74 @@ webhooks at once, at most two per organisation; a stopping import worker ends af
 were rewritten to the new behaviour (`rag-index`, `rag-claim-details`, `rag-claim-dead-worker`).
 
 **Next:** on an existing database `node scripts/sync-indexes.js --apply` (the webhook claim index changed).
+
+---
+
+## 2027-01-02 - UI redesign, step 1 and 2: audit and a trial direction on the dashboard
+
+**Goal:** make the frontend distinctive and faster for a sales rep; show one direction on the dashboard and wait for approval.
+
+**Changed (not committed):** "Needs you today" on the dashboard (overdue and due work, new leads with Call/Email, deals not
+updated for 14 days, next 7 days) from existing endpoints; team overview below it; colors scoped to `.ledger` in `tokens.css`.
+Default empty handlers for activities, leads and deals in `frontend/tests/server.js`. Screenshots in `design-review/` (untracked).
+
+**Verified:** frontend tests 1319 passed, e2e 72 passed (before a final layout touch), demo e2e 8 passed, lint, typecheck,
+format, docs check, bundle budget. Backend and AI not touched, their suites not run. Linux visual baselines not run.
+
+**Next:** owner approves the direction; then roll out, move the tokens to `:root`, update docs/frontend.md and the baselines.
+
+---
+
+## 2027-01-02 - UI redesign, step 3a: the lead page
+
+**Goal:** roll the approved direction to the lead page (brief first, one win chance, no "score 0", clickable next step, tap-to-call).
+
+**Changed (not committed):** lead page in the new look; `NextStep` finishes the open task or saves the step as one; the fake brief
+(AI and demo) no longer calls a future or open item the latest update; prompt `lead-brief/3` (not evaluated on a real model).
+Dashboard tests now opt in to empty activities, leads and deals (`emptyDay()`), not a shared default.
+
+**Verified:** frontend 1328 passed, e2e 72 passed, demo e2e 8 passed, AI 326 passed (1 skipped), ruff, lint, typecheck, format,
+docs and size checks, bundle budget. Backend unchanged, its suite not run. Linux visual baselines not run.
+
+**Next:** owner review of the lead page; choose how "going quiet" reads notes and activities; then header and sidebar.
+
+## 2027-01-02 · Quiet deals from real activity, overdue and today split, header and sidebar
+
+**Goal:** the review changes after the lead page: "going quiet" from notes and completed activities, safer "Mark done" and
+"Add as task", and the shell in the Ledger look. Not committed.
+
+**Changed**
+- `GET /deals/quiet` (ADR 0048): three reads, org and read-policy scoped, two new Deal indexes (existing databases:
+  `node scripts/sync-indexes.js --apply`). Demo API and contract match.
+- Dashboard: separate Overdue and Due today sections with Done buttons.
+- `POST /activities` takes an Idempotency-Key; "Mark done" sets the status (no toggle) and refuses an ambiguous task name.
+- Header and sidebar: Ledger colours (also drawer, menus, search), no switcher-like organisation box, Settings at the bottom,
+  the page named once, the shortcut hint matches the platform.
+- `design-review/eval-prompts.py` runs the lead-brief eval on prompt v2 and v3.
+
+**Verified:** backend full run 2538 passed, 2 failed, 2 skipped: one was this change's own contract-test setup (fixed), one
+an intermittent AI-job claim before its index was built (untouched code); both files pass on rerun, the full suite was not
+run again. Frontend 1344 passed; AI 326 passed, 1 skipped; e2e 72, demo e2e 8; lint, typecheck, format, docs, budget ok.
+size:check ok (a helper moved to `frontend/src/demo/canonicalJson.js` keeps `handlers.js` at its ratchet).
+
+**Next:** review of the header and sidebar; run the v2/v3 eval on Groq (no key on this machine) and update docs/ai.md; then
+chat, tasks and phone lists, pipeline, calendar.
+
+## 2027-01-02 · Fixes from the shell review, and Chat
+
+**Goal:** six review items before Chat, then Chat. On branch `ui/day-sheet`, not pushed or merged.
+
+**Changed**
+- Worker: job indexes are built before the first claim (the claim's `hint` failed on a new database).
+- Quiet deals date a finished task by the new `Activity.completedAt`, not `updatedAt` (ADR 0048; existing databases:
+  `node scripts/backfill-activity-completed-at.js --apply`). The section names its rule and says when the list is cut short.
+- Eval: a 21st case (only recent item is a future task) with a check; `python -m evals.compare_prompts` runs two prompts.
+- Chat: suggested questions (answered by the demo), what each step is doing, a slow-server notice, clearer errors and
+  confirm cards; a change answered elsewhere says so instead of "Done". Demo fix: a deal's stage was "undefined".
+- Tests' fake mail servers no longer do reverse DNS lookups (24 s on this machine).
+
+**Verified:** full backend suite twice, both 2544 passed, 2 failed, 2 skipped: the same two `mail-limits` tests, the
+reverse lookup. After the fix the five mail-server test files pass (72); the full suite was not run a third time.
+Frontend 1353 passed, e2e 72, demo e2e 8, lint, format, size, budget (initial JS 126.7 of 130.5 kB) ok; AI 332 passed.
+
+**Next:** review Chat; run `compare_prompts groq` with a key; tasks and phone lists, pipeline, calendar.
