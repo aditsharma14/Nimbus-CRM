@@ -30,6 +30,8 @@ let sink
 let port
 beforeAll(async () => {
   sink = new SMTPServer({
+    // A reverse lookup of 127.0.0.1 can take seconds, and every mail would wait for it.
+    disableReverseLookup: true,
     authOptional: true,
     disabledCommands: ['STARTTLS', 'AUTH'],
     onData(stream, _session, done) {
