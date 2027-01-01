@@ -27,11 +27,17 @@ class FakeProvider:
         who = f"{lead.name} at {lead.company}" if lead.company else lead.name
         summary = f"{who} is a {lead.status} lead from {lead.source or 'an unknown source'}."
         citations = []
-        if history:
-            latest = history[0]
-            when = latest.date.date()
-            summary += f" There are {len(history)} recorded updates; the latest, on {when}, is: {_label(latest)}."
+        # Only what has happened is an update: not something dated ahead, and not a task nobody has done.
+        happened = [
+            h for h in history if h.date.date() <= request.today and not (h.type == "task" and h.status == "open")
+        ]
+        if happened:
+            latest = happened[0]
+            count = "is 1 recorded update" if len(happened) == 1 else f"are {len(happened)} recorded updates"
+            summary += f" There {count}; the latest, on {latest.date.date()}, is: {_label(latest)}."
             citations.append({"claim": summary[:300], "sourceIds": [latest.id]})
+        elif history:
+            summary += " Nothing has happened yet."
         else:
             summary += " There is no recorded activity yet."
 

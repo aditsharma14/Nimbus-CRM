@@ -10,3 +10,19 @@ describe('the demo fake brief matches FakeProvider', () => {
     expect(fakeBrief(bundle)).toEqual(brief)
   })
 })
+
+describe('the latest update is something that happened', () => {
+  const lead = { name: 'Ritu', status: 'new', source: 'Website' }
+  const task = { id: 't', type: 'task', title: 'Qualify', text: '', date: '2026-11-20T10:00:00.000Z', status: 'open' }
+  const note = { id: 'n', kind: 'note', text: 'Asked for a quote.', date: '2026-11-01T10:00:00.000Z' }
+
+  it('a future task is the next step, not the latest update', () => {
+    const brief = fakeBrief({ today: '2026-11-05', lead, history: [task, note] })
+    expect(brief.summary).toContain('There is 1 recorded update; the latest, on 2026-11-01, is: Asked for a quote.')
+    expect(brief.nextAction.action).toBe('Complete the open task: Qualify')
+  })
+
+  it('with only planned work, nothing has happened yet', () => {
+    expect(fakeBrief({ today: '2026-11-05', lead, history: [task] }).summary).toContain('Nothing has happened yet.')
+  })
+})

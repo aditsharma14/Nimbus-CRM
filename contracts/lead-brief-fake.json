@@ -38,7 +38,7 @@
       "truncated": 0
     },
     "brief": {
-      "summary": "Ravi Deshpande at Sahyadri Packaging is a qualified lead from IndiaMART. There are 3 recorded updates; the latest, on 2026-11-07, is: Send quote.",
+      "summary": "Ravi Deshpande at Sahyadri Packaging is a qualified lead from IndiaMART. There are 2 recorded updates; the latest, on 2026-11-03, is: Budget approved by their finance head; decision next week, maybe sooner if the q.",
       "nextAction": {
         "action": "Complete the open task: Send quote",
         "dueDate": "2026-11-07"
@@ -49,8 +49,8 @@
       },
       "citations": [
         {
-          "claim": "Ravi Deshpande at Sahyadri Packaging is a qualified lead from IndiaMART. There are 3 recorded updates; the latest, on 2026-11-07, is: Send quote.",
-          "sourceIds": ["00000000000000000000a102"]
+          "claim": "Ravi Deshpande at Sahyadri Packaging is a qualified lead from IndiaMART. There are 2 recorded updates; the latest, on 2026-11-03, is: Budget approved by their finance head; decision next week, maybe sooner if the q.",
+          "sourceIds": ["00000000000000000000a103"]
         },
         {
           "claim": "Complete the open task: Send quote",
@@ -105,7 +105,7 @@
       "truncated": 0
     },
     "brief": {
-      "summary": "Sneha Pillai is a converted lead from an unknown source. There are 1 recorded updates; the latest, on 2026-09-08, is: Hand over.",
+      "summary": "Sneha Pillai is a converted lead from an unknown source. Nothing has happened yet.",
       "nextAction": {
         "action": "Complete the open task: Hand over",
         "dueDate": "2026-11-05"
@@ -115,10 +115,6 @@
         "body": "Hi Sneha,\n\nThank you for your time so far. I wanted to follow up on where things stand and see whether a short call this week would help.\n\nBest regards"
       },
       "citations": [
-        {
-          "claim": "Sneha Pillai is a converted lead from an unknown source. There are 1 recorded updates; the latest, on 2026-09-08, is: Hand over.",
-          "sourceIds": ["00000000000000000000f201"]
-        },
         {
           "claim": "Complete the open task: Hand over",
           "sourceIds": ["00000000000000000000f201"]

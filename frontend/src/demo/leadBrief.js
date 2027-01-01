@@ -68,10 +68,15 @@ export function fakeBrief({ today, lead, history: unsorted }) {
   const who = lead.company ? `${lead.name} at ${lead.company}` : lead.name
   let summary = `${who} is a ${lead.status} lead from ${lead.source || 'an unknown source'}.`
   const citations = []
-  if (history.length) {
-    const latest = history[0]
-    summary += ` There are ${history.length} recorded updates; the latest, on ${isoDay(latest.date)}, is: ${label(latest)}.`
+  // Only what has happened is an update: not something dated ahead, and not a task nobody has done.
+  const happened = history.filter((h) => isoDay(h.date) <= today && !(h.type === 'task' && h.status === 'open'))
+  if (happened.length) {
+    const latest = happened[0]
+    const count = happened.length === 1 ? 'is 1 recorded update' : `are ${happened.length} recorded updates`
+    summary += ` There ${count}; the latest, on ${isoDay(latest.date)}, is: ${label(latest)}.`
     citations.push({ claim: summary.slice(0, 300), sourceIds: [latest.id] })
+  } else if (history.length) {
+    summary += ' Nothing has happened yet.'
   } else {
     summary += ' There is no recorded activity yet.'
   }
