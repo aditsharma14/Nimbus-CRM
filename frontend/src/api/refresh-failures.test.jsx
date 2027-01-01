@@ -32,13 +32,15 @@ const renderApp = () =>
     </SessionProvider>,
   )
 
-/** A refresh endpoint that answers `fails` in turn, then the session. */
-function refreshAnswers(fails) {
+/** A refresh endpoint that answers `fails` in turn, then the session. `holdLast` delays the last listed answer until it resolves. */
+function refreshAnswers(fails, holdLast) {
   let n = 0
   const user = makeUser('member')
   server.use(
-    http.post(`${API}/auth/refresh`, () => {
-      const fail = fails[n++]
+    http.post(`${API}/auth/refresh`, async () => {
+      const at = n++
+      if (at === fails.length - 1) await holdLast
+      const fail = fails[at]
       if (fail === 'network') return HttpResponse.error()
       if (fail) return HttpResponse.json({ success: false, data: null, error: { code: 'X', message: 'x' } }, fail)
       return ok({ accessToken: 'fresh-token', user })
@@ -130,8 +132,14 @@ describe('mid-session, when a request gets 401', () => {
 })
 
 describe('many callers while the server is out of reach share one retry loop', () => {
-  /** Ten callers, 10 ms apart; the server answers `fails` in turn. */
-  async function tenCallers(call) {
+  /**
+   * Ten callers, 10 ms apart; the server answers `fails` in turn. The loop's last answer is held until all ten have called,
+   * so every one of them joins it however slowly the timers run.
+   */
+  async function tenCallers(fails, call) {
+    let release
+    const allCalled = new Promise((r) => (release = r))
+    const refresh = refreshAnswers(fails, allCalled)
     const out = []
     for (let i = 0; i < 10; i++) {
       out.push(
@@ -142,7 +150,8 @@ describe('many callers while the server is out of reach share one retry loop', (
       )
       await new Promise((r) => setTimeout(r, 10))
     }
-    return Promise.all(out)
+    release()
+    return { calls: refresh.calls, result: await Promise.all(out) }
   }
   /** The most banners on screen at once while `run` goes. */
   async function mostBanners(run) {
@@ -158,8 +167,11 @@ describe('many callers while the server is out of reach share one retry loop', (
 
   it('one request per try, one banner, and every caller gets the session', async () => {
     refreshTuning.delaysMs = [60, 60, 60, 60]
-    const { calls } = refreshAnswers([{ status: 503 }, { status: 503 }, { status: 503 }, null])
-    const { most, result } = await mostBanners(() => tenCallers(() => refreshAccessToken()))
+    const fails = [{ status: 503 }, { status: 503 }, { status: 503 }, null]
+    const {
+      most,
+      result: { calls, result },
+    } = await mostBanners(() => tenCallers(fails, () => refreshAccessToken()))
     expect(result.every((r) => r.ok === 'fresh-token')).toBe(true)
     expect(calls()).toBe(4)
     expect(most).toBe(1)
@@ -180,8 +192,8 @@ describe('many callers while the server is out of reach share one retry loop', (
     setAccessToken('stale-token')
     const ended = vi.fn()
     setOnUnauthorized(ended)
-    const { calls } = refreshAnswers([{ status: 503 }, { status: 503 }, { status: 401 }])
-    const result = await tenCallers(() => refreshAccessToken())
+    const fails = [{ status: 503 }, { status: 503 }, { status: 401 }]
+    const { calls, result } = await tenCallers(fails, () => refreshAccessToken())
     expect(result.every((r) => r.error?.response?.status === 401)).toBe(true)
     expect(ended).toHaveBeenCalledTimes(1)
     expect(calls()).toBe(3)
