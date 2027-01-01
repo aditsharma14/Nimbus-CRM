@@ -1,0 +1,9 @@
+// A page in the "Ledger" look (tokens.css). The negative margins let its paper colour fill <main>. Pages move into it
+// one at a time; when all have, the tokens go to :root and this goes away.
+export function LedgerPage({ children }) {
+  return (
+    <div className="ledger -m-4 min-h-full bg-background p-4 text-text sm:-m-6 sm:p-6">
+      <div className="mx-auto max-w-6xl">{children}</div>
+    </div>
+  )
+}

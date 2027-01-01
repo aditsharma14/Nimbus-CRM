@@ -23,7 +23,15 @@ function colorsOf(selector) {
   return out
 }
 
-const THEMES = { light: colorsOf(':root'), dark: colorsOf('.dark') }
+const LIGHT = colorsOf(':root')
+const DARK = colorsOf('.dark')
+// The dashboard's trial direction overrides some colors; what it leaves out it inherits from the page's theme.
+const THEMES = {
+  light: LIGHT,
+  dark: DARK,
+  ledger: { ...LIGHT, ...colorsOf('.ledger') },
+  ledgerDark: { ...DARK, ...colorsOf('.ledger'), ...colorsOf('.dark .ledger') },
+}
 
 /** @typedef {[number, number, number]} Rgb */
 
@@ -50,7 +58,7 @@ function over([r, g, b], alpha, [br, bg, bb]) {
   return [mix(r, br), mix(g, bg), mix(b, bb)]
 }
 
-/** @param {'light'|'dark'} theme @param {string} name @returns {[number, number, number]} */
+/** @param {keyof typeof THEMES} theme @param {string} name @returns {[number, number, number]} */
 function token(theme, name) {
   const value = THEMES[theme][name]
   if (!value) throw new Error(`token --c-${name} is missing in ${theme}`)
@@ -64,7 +72,7 @@ describe('tokens: parity', () => {
   })
 })
 
-describe.each(/** @type {const} */ (['light', 'dark']))('tokens: contrast (%s)', (theme) => {
+describe.each(/** @type {const} */ (['light', 'dark', 'ledger', 'ledgerDark']))('tokens: contrast (%s)', (theme) => {
   const SURFACES = ['background', 'surface', 'card']
   const TEXTS = ['text', 'muted', 'secondary', 'primary', 'accent', 'success', 'warning', 'danger']
   const AA = 4.5
