@@ -1,0 +1,237 @@
+# Local convenience only: everything here is free and runs on this machine.
+# `docker compose up` starts client (:8080), api, worker, ai and mongo (more workers: `--scale worker=N`). Mongo has
+# no host port here; docker-compose.override.yml (loaded automatically in dev) publishes :27017 on 127.0.0.1. The AI
+# service answers with the deterministic fake provider; for a real local model, install Ollama,
+# `ollama pull llama3.2:3b`, and set AI_PROVIDER=ollama (readme).
+# No capability, no privilege gain, and a read-only root with a writable /tmp: the processes only read their image and write
+# temp files (audit N4-03, docs/security.md). Repeated in docker-compose.prod.yml, which is the file a deployment is judged by.
+x-hardened: &hardened
+  cap_drop: [ALL]
+  security_opt: ['no-new-privileges:true']
+  read_only: true
+  tmpfs: ['/tmp']
+
+services:
+  client:
+    <<: *hardened
+    build: ./frontend
+    ports:
+      - '127.0.0.1:8080:8080'
+    depends_on:
+      - api
+
+  api:
+    <<: *hardened
+    build: ./backend
+    # On stop the api answers the requests in flight for up to SHUTDOWN_DEADLINE_MS (10 s), then puts its state away.
+    stop_grace_period: 20s
+    # Optional, so a fresh clone (or CI) runs without a local .env. Values below override it, because the
+    # .env.example values (localhost) are wrong inside the compose network.
+    env_file:
+      - path: ./backend/.env
+        required: false
+    # Dev stack: the image defaults to production, which refuses the dev-only keys below. No JWT secret is published here:
+    # leave JWT_ACCESS_SECRET unset and the api makes a random one at each start (or set one in backend/.env). The worker
+    # reuses this block (&api-env).
+    environment: &api-env
+      NODE_ENV: development
+      MONGO_URI: mongodb://mongo:27017/nimbus-crm?replicaSet=rs0
+      CLIENT_ORIGIN: http://localhost:8080
+      # Browsers reach the API through the client's nginx, one hop; req.ip (and the rate limiter) then sees the visitor.
+      TRUST_PROXY: '1'
+      # Reported by /api/v1/health; CI sets it to the commit under test.
+      GIT_COMMIT: ${GIT_COMMIT:-dev}
+      # Dev-only default; the backend refuses it when NODE_ENV=production. Override with a real one.
+      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:-}
+      # Keys the login throttle's account hash, apart from the token secret. Dev-only; a production boot refuses it.
+      LOGIN_THROTTLE_KEY: ${LOGIN_THROTTLE_KEY:-dev-only-compose-throttle-key-change-me}
+      # The AI lead brief, through the ai service below. The token is dev-only; a production boot refuses it.
+      AI_ENABLED: 'true'
+      AI_SERVICE_URL: http://ai:8000
+      AI_INTERNAL_TOKEN: ${AI_INTERNAL_TOKEN:-dev-only-compose-ai-token-change-me}
+      AI_TIMEOUT_MS: ${AI_TIMEOUT_MS:-90000}
+      # The chat agent (ADR 0025): tools run as the user, writes wait for a confirm. Needs AI_ENABLED.
+      AGENT_ENABLED: ${AGENT_ENABLED:-true}
+      # Observability (docs/DESIGN.md#observability). The /metrics listeners (api 9464, worker 9465, ai 9466) bind inside
+      # the compose network and publish nothing; tracing is off unless OTEL_ENABLED=true and the `observability`
+      # profile is up (see the profile's comment below).
+      METRICS_HOST: 0.0.0.0
+      OTEL_ENABLED: ${OTEL_ENABLED:-false}
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4318
+      OTEL_TRACES_SAMPLER_ARG: ${OTEL_TRACES_SAMPLER_ARG:-0.1}
+      # The public demo (ADR 0032): off unless DEMO_MODE=true. The passwords come from the environment only.
+      DEMO_MODE: ${DEMO_MODE:-false}
+      DEMO_PASSWORD_OWNER: ${DEMO_PASSWORD_OWNER:-}
+      DEMO_PASSWORD_ADMIN: ${DEMO_PASSWORD_ADMIN:-}
+      DEMO_PASSWORD_MANAGER: ${DEMO_PASSWORD_MANAGER:-}
+      DEMO_PASSWORD_MEMBER: ${DEMO_PASSWORD_MEMBER:-}
+      DEMO_PASSWORD_NORTHWIND_OWNER: ${DEMO_PASSWORD_NORTHWIND_OWNER:-}
+      DEMO_PASSWORD_NORTHWIND_MANAGER: ${DEMO_PASSWORD_NORTHWIND_MANAGER:-}
+      DEMO_PASSWORD_NORTHWIND_MEMBER: ${DEMO_PASSWORD_NORTHWIND_MEMBER:-}
+    ports:
+      - '127.0.0.1:5000:5000'
+    # Healthy only when MongoDB answers (/ready); the image's own HEALTHCHECK (/health) only says the process is up.
+    healthcheck:
+      test: ['CMD', 'wget', '-q', '-O', '/dev/null', 'http://127.0.0.1:5000/ready']
+      interval: 10s
+      timeout: 3s
+      retries: 3
+      start_period: 15s
+    depends_on:
+      mongo:
+        condition: service_healthy
+      ai:
+        condition: service_healthy
+
+  # Runs queued AI lead-brief jobs (src/worker.js): the api only queues them, so this is the one caller of `ai`. Same
+  # image and settings as the api, no port. Any number can run (`--scale worker=N`); they share the queue in mongo.
+  worker:
+    <<: *hardened
+    build: ./backend
+    command: ['node', '--import', './src/telemetry/register.js', 'src/worker.js']
+    env_file:
+      - path: ./backend/.env
+        required: false
+    environment: *api-env
+    # On stop, a worker finishes the job in hand: AI_TIMEOUT_MS (90 s) plus a margin, or Docker's SIGKILL would cut
+    # the call off and the job would wait out its lease before another worker retried it.
+    stop_grace_period: 100s
+    # No port to probe: healthy while the loop's heartbeat file is fresh (scripts/worker-health.js, ~3 polls).
+    healthcheck:
+      test: ['CMD', 'node', 'scripts/worker-health.js']
+      interval: 10s
+      timeout: 3s
+      retries: 3
+      start_period: 15s
+    depends_on:
+      mongo:
+        condition: service_healthy
+      ai:
+        condition: service_healthy
+
+  # Reachable only on the compose network (no host port): the worker is its one caller, with the shared token.
+  ai:
+    <<: *hardened
+    build: ./AI
+    env_file:
+      - path: ./AI/.env
+        required: false
+    environment:
+      AI_INTERNAL_TOKEN: ${AI_INTERNAL_TOKEN:-dev-only-compose-ai-token-change-me}
+      AI_PROVIDER: ${AI_PROVIDER:-fake}
+      # Ollama runs on the host, not in compose (it wants the machine's whole CPU and RAM).
+      OLLAMA_URL: ${OLLAMA_URL:-http://host.docker.internal:11434}
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-llama3.2:3b}
+      AI_TIMEOUT_MS: ${AI_TIMEOUT_MS:-90000}
+      # The search index for the chat (ADR 0016): the AI service's own store, never MongoDB.
+      QDRANT_URL: http://qdrant:6333
+      AI_EMBEDDER: ${AI_EMBEDDER:-fake}
+      RAG_RERANKER: ${RAG_RERANKER:-lexical}
+      # Real models (ADR 0033): AI_PROVIDER=groq needs GROQ_API_KEY; AI_FALLBACK_PROVIDER=ollama takes over when Groq
+      # is rate limited, slow or down. The key comes from the environment (or AI/.env), never from this file.
+      AI_FALLBACK_PROVIDER: ${AI_FALLBACK_PROVIDER:-none}
+      GROQ_API_KEY: ${GROQ_API_KEY:-}
+      GROQ_MODEL: ${GROQ_MODEL:-openai/gpt-oss-20b}
+      GROQ_AGENT_MODEL: ${GROQ_AGENT_MODEL:-openai/gpt-oss-120b}
+      AI_METRICS_HOST: 0.0.0.0
+      OTEL_ENABLED: ${OTEL_ENABLED:-false}
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4318
+      OTEL_TRACES_SAMPLER_ARG: ${OTEL_TRACES_SAMPLER_ARG:-0.1}
+    depends_on:
+      qdrant:
+        condition: service_healthy
+    extra_hosts:
+      # host.docker.internal on Linux too (Docker Desktop provides it already).
+      - 'host.docker.internal:host-gateway'
+    healthcheck:
+      test: ['CMD', 'python', '-c', "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health')"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  # Vector store for the chat's retrieval: no host port, reachable only by `ai`. Every search carries the org filter
+  # (AI/app/rag/store.py). Its data is derived from MongoDB and rebuilt by backend/scripts/reindex-search.js.
+  qdrant:
+    image: qdrant/qdrant:v1.17.1@sha256:94728574965d17c6485dd361aa3c0818b325b9016dac5ea6afec7b4b2700865f
+    volumes:
+      - qdrant-data:/qdrant/storage
+    healthcheck:
+      test: ['CMD-SHELL', 'bash -c ":> /dev/tcp/127.0.0.1/6333"']
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  # A one-node replica set, not a standalone server: lead conversion and signup run in transactions,
+  # and MongoDB only supports transactions on replica sets.
+  mongo:
+    image: mongo:7@sha256:2e7d41a1f44c2298ee549ab9be485f1e09fc80864b39d55b2a738d7bd8651208
+    command: ['--replSet', 'rs0', '--bind_ip_all']
+    volumes:
+      - mongo-data:/data/db
+    # Initiates the set on first start (idempotent), then reports healthy only once this node is PRIMARY,
+    # so the api never connects before transactions work.
+    healthcheck:
+      test:
+        - CMD
+        - mongosh
+        - --quiet
+        - --eval
+        - "try { rs.status() } catch (e) { rs.initiate({ _id: 'rs0', members: [{ _id: 0, host: 'mongo:27017' }] }) }; quit(rs.status().myState === 1 ? 0 : 1)"
+      interval: 5s
+      timeout: 10s
+      retries: 30
+      start_period: 10s
+
+  # ---- profile `observability`:
+  #   OTEL_ENABLED=true OTEL_TRACES_SAMPLER_ARG=1 GRAFANA_ADMIN_PASSWORD=<12+ characters> docker compose --profile observability up
+  # (sampler 1: the services send every trace and the collector keeps errors, traces over 500 ms and 10% of the rest)
+  # Nothing below starts by default, so the default stack and the CI `docker` job are unchanged. Only Grafana publishes a
+  # port (loopback, behind its login); the collector, Jaeger and Prometheus are reachable on the compose network only.
+  otel-collector:
+    profiles: [observability]
+    image: otel/opentelemetry-collector-contrib:0.167.0@sha256:f563e1c93442c64c14b6922c9ec92ef611b74af509987e17014e685d64f2b8d0
+    command: ['--config=/etc/otelcol/config.yml']
+    volumes:
+      - ./observability/otel-collector.yml:/etc/otelcol/config.yml:ro
+    depends_on:
+      - jaeger
+
+  jaeger:
+    profiles: [observability]
+    image: jaegertracing/all-in-one:1.62.0@sha256:836e9b69c88afbedf7683ea7162e179de63b1f981662e83f5ebb68badadc710f
+    environment:
+      COLLECTOR_OTLP_ENABLED: 'true'
+
+  prometheus:
+    profiles: [observability]
+    image: prom/prometheus:v3.1.0@sha256:6559acbd5d770b15bb3c954629ce190ac3cbbdb2b7f1c30f0385c4e05104e218
+    command: ['--config.file=/etc/prometheus/prometheus.yml', '--storage.tsdb.retention.time=7d']
+    volumes:
+      - ./observability/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./observability/prometheus/rules.yml:/etc/prometheus/rules.yml:ro
+      - prometheus-data:/prometheus
+
+  grafana:
+    profiles: [observability]
+    image: grafana/grafana:11.4.0@sha256:d8ea37798ccc41061a62ab080f2676dda6bf7815558499f901bdb0f533a456fb
+    entrypoint: ['/bin/sh', '/entrypoint.sh']
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-}
+      GF_AUTH_ANONYMOUS_ENABLED: 'false'
+      GF_USERS_ALLOW_SIGN_UP: 'false'
+    ports:
+      - '127.0.0.1:3000:3000'
+    volumes:
+      - ./observability/grafana/entrypoint.sh:/entrypoint.sh:ro
+      - ./observability/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./observability/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafana-data:/var/lib/grafana
+    depends_on:
+      - prometheus
+      - jaeger
+
+volumes:
+  mongo-data:
+  prometheus-data:
+  grafana-data:
+  qdrant-data:
