@@ -52,6 +52,11 @@ const openDeal = async (user, title) => {
 }
 
 describe('the demo, through the real app', () => {
+  it('a signed-out visitor to the root gets the sign-in page', async () => {
+    renderDemo('/')
+    expect(await screen.findByRole('button', { name: 'Try as Sales Manager' })).toBeInTheDocument()
+  })
+
   it('banner, sign-in buttons, and the Dashboard in the org currency', async () => {
     const user = renderDemo()
     expect(screen.getByRole('note', { name: 'Demo mode' })).toHaveTextContent(

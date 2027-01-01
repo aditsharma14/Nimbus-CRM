@@ -110,3 +110,10 @@ test('a hard reload of a route with a parameter still loads the app, through 404
   expect(response?.status()).toBe(404)
   await expect(page.getByRole('note', { name: 'Demo mode' })).toBeVisible()
 })
+
+test('a signed-out visitor to the root URL gets the login page with the demo buttons', async ({ page }) => {
+  await page.goto('')
+  await expect(page).toHaveURL(/\/Nimbus-CRM\/login$/)
+  await expect(page.getByRole('button', { name: 'Try as Sales Manager' })).toBeVisible()
+  await expect(page.getByText('Missing access token.')).toHaveCount(0)
+})
