@@ -4,6 +4,8 @@
 // are pinned by contracts/chat-stream.json (src/demo/contract.test.js).
 import { HttpResponse } from 'msw'
 
+import { dealFact, frame, intentPlan, sleep } from './chatIntents.js'
+
 const STOP = new Set(
   'the and for what who which with that this have has about from are was were does did how our your its any all not you can tell show give let know'.split(
     ' ',
@@ -20,8 +22,9 @@ export function threadTitle(message) {
   return `${(word > TITLE_MAX / 2 ? cut.slice(0, word) : cut).trimEnd()}…`
 }
 
-const frame = (event, data) => `event: ${event}\ndata: ${JSON.stringify(data)}\n\n`
-const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
+const label = { lead: 'Lead', deal: 'Deal', contact: 'Contact', company: 'Company' }
+// What the real API shows on the card (backend agentProposalView.js): the stage a deal would move to.
+const actionDetails = (a) => [{ label: 'Stage', value: a.stageKey }]
 
 /**
  * @param {{ db: any, now: () => Date, newId: () => string, errors: { badRequest: Function, notFound: Function }, delayMs?: number }} options
@@ -53,7 +56,7 @@ export function createDemoChat({
         recordType: 'deal',
         r,
         name: r.title,
-        fact: `${r.title} is a deal in the ${r.stage} stage.`,
+        fact: dealFact(db, r),
       })),
       ...db.contacts.map((r) => ({ recordType: 'contact', r, name: r.name, fact: `${r.name} is a contact.` })),
       ...db.companies.map((r) => ({
@@ -69,8 +72,6 @@ export function createDemoChat({
       .sort((a, b) => b.hits - a.hits)
       .slice(0, 3)
   }
-
-  const label = { lead: 'Lead', deal: 'Deal', contact: 'Contact', company: 'Company' }
 
   /** The canned answer: its words, whether it answers, and what it cites. */
   function compose(question) {
@@ -93,7 +94,6 @@ export function createDemoChat({
     ]?.some((r) => r._id === c.recordId) ?? false
 
   // ---- the agent: one scripted move ("move deal <title> to <stage>") that becomes a confirm card, like the API's
-
   /** actionId -> { _id, userId, tool, summary, dealId, stageKey, state, expiresAt, result? } */
   const actions = new Map()
   const MOVE = /\bmove (?:the )?deal (.+?) to ([\w -]+?)\s*[.!?]?$/i
@@ -144,9 +144,6 @@ export function createDemoChat({
       proposal: action,
     }
   }
-
-  // What the real API shows on the card (backend agentProposalView.js): the stage a deal would move to.
-  const actionDetails = (a) => [{ label: 'Stage', value: a.stageKey }]
 
   const actionView = (a) => ({
     id: a._id,
@@ -224,8 +221,10 @@ export function createDemoChat({
         answered: true,
         createdAt: at,
       })
-    const agentPlan = plan(actor, message)
-    const reply = agentPlan ? { answered: true, text: agentPlan.text, citations: [] } : compose(message)
+    const agentPlan = plan(actor, message) ?? intentPlan(db, message)
+    const reply = agentPlan
+      ? { answered: true, text: agentPlan.text, citations: agentPlan.citations ?? [] }
+      : compose(message)
     const words = reply.text.split(/(?<=\s)/)
     const enc = new TextEncoder()
 
