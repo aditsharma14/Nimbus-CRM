@@ -93,7 +93,7 @@ services:
   # below pulls the model once (it needs the network that one time), after which this runs without it.
   # Not root, as every other container: a one-shot hands the volume to uid 10003 first (the same pattern as qdrant-init).
   ollama-init:
-    image: ollama/ollama:0.40.24@sha256:f9a92abdf334d4b28a0f4549ba42b155382ed8cfb154e9a88411daa61fad8c60
+    image: ollama/ollama:0.40.26@sha256:668c3d617fb5909328accbb74eb435e2fde5573a6b8227636c6d90fa0abf52b5
     user: '0:0'
     entrypoint: ['sh', '-c', 'chown -R 10003:10003 /data']
     volumes:
@@ -102,7 +102,7 @@ services:
     logging: *logging
 
   ollama:
-    image: ollama/ollama:0.40.24@sha256:f9a92abdf334d4b28a0f4549ba42b155382ed8cfb154e9a88411daa61fad8c60
+    image: ollama/ollama:0.40.26@sha256:668c3d617fb5909328accbb74eb435e2fde5573a6b8227636c6d90fa0abf52b5
     restart: unless-stopped
     logging: *logging
     user: '10003:10003'
@@ -127,7 +127,7 @@ services:
         limits: { memory: 6g }
 
   ollama-pull:
-    image: ollama/ollama:0.40.24@sha256:f9a92abdf334d4b28a0f4549ba42b155382ed8cfb154e9a88411daa61fad8c60
+    image: ollama/ollama:0.40.26@sha256:668c3d617fb5909328accbb74eb435e2fde5573a6b8227636c6d90fa0abf52b5
     restart: 'no'
     logging: *logging
     environment:
