@@ -1,0 +1,67 @@
+
+ RUN  v5.1.2 C:/MyCode/AI-CRM/backend
+
+ ❯ tests/webhook-claim-held.test.js (3 tests | 3 failed) 2638ms
+   ❯ claimNext with many held deliveries (CRM-1) (3)
+     × finds a ready delivery of another organisation behind more than 25 held ones 759ms
+     × never hands one delivery to two workers, and returns nothing when everything due is held 379ms
+     × keeps the order of one record: a later version waits for the earlier one even when the earlier is claimed after a long scan 312ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 3 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/webhook-claim-held.test.js > claimNext with many held deliveries (CRM-1) > finds a ready delivery of another organisation behind more than 25 held ones
+AssertionError: expected 'undefined' to be '6b30279a970969c3f90bc901' // Object.is equality
+
+Expected: "6b30279a970969c3f90bc901"
+Received: "undefined"
+
+ ❯ tests/webhook-claim-held.test.js:51:34
+     49|     const ready = await make({ nextAttemptAt: at(5000) })
+     50|     const claimed = await claimNext('w1', { clock })
+     51|     expect(String(claimed?._id)).toBe(String(ready._id))
+       |                                  ^
+     52|     expect(claimed.state).toBe('running')
+     53|     expect(claimed.attempts).toBe(1)
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/3]⎯
+
+ FAIL  tests/webhook-claim-held.test.js > claimNext with many held deliveries (CRM-1) > never hands one delivery to two workers, and returns nothing when everything due is held
+AssertionError: expected [] to deeply equal [ '6b30279b970969c3f90bca8c', …(1) ]
+
+- Expected
++ Received
+
+- [
+-   "6b30279b970969c3f90bca8c",
+-   "6b30279b970969c3f90bca91",
+- ]
++ []
+
+ ❯ tests/webhook-claim-held.test.js:66:24
+     64|     ])
+     65|     const got = claims.filter(Boolean).map((c) => String(c._id))
+     66|     expect(got.sort()).toEqual([String(a._id), String(b._id)].sort())
+       |                        ^
+     67|     expect(await claimNext('w4', { clock })).toBeNull()
+     68|   })
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/3]⎯
+
+ FAIL  tests/webhook-claim-held.test.js > claimNext with many held deliveries (CRM-1) > keeps the order of one record: a later version waits for the earlier one even when the earlier is claimed after a long scan
+TypeError: Cannot read properties of null (reading '_id')
+ ❯ tests/webhook-claim-held.test.js:77:25
+     75|     await make({ endpointId, aggregateId, version: 2, nextAttemptAt: a…
+     76|     const first = await claimNext('w1', { clock })
+     77|     expect(String(first._id)).toBe(String(v1._id))
+       |                         ^
+     78|     expect(await claimNext('w2', { clock }), 'version 2 waits while ve…
+     79|   })
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/3]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  3 failed (3)
+   Start at  02:16:15
+   Duration  4.73s (tests 60%, setup 28%, import 8%, transform 3%)
+

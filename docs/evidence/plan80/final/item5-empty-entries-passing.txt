@@ -1,0 +1,14 @@
+✔ a score counts killed and timed-out mutants of those tried, and leaves the ignored out (2.5483ms)
+✔ a file under its floor, or missing from the report, is reported (3.6602ms)
+✔ the floors file lists the three R1-16 files, none under the 2026-12-20 measured score (1.0757ms)
+✔ with --present only the floors of files in the report are checked (a per-file run) (0.6472ms)
+✔ every file in mutation-targets.json has a floor, and every target test file exists (16.8865ms)
+✔ every floor belongs to a file that a weekly job measures (the default targets or mutation-targets.json) (2.3516ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 6
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 214.8204

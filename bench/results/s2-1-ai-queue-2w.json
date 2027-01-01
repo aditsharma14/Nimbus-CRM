@@ -1,0 +1,37 @@
+{
+  "label": "s2-1-ai-queue-2w",
+  "date": "2026-11-07T18:12:25.297Z",
+  "machine": {
+    "cpu": "AMD Ryzen 7 8840HS w/ Radeon 780M Graphics     ",
+    "cores": 16,
+    "os": "Windows_NT 10.0.26200",
+    "node": "v24.16.0"
+  },
+  "settings": {
+    "workers": 2,
+    "briefs": 200,
+    "warmUp": 1,
+    "ratePerSecond": 4,
+    "pollMs": 500,
+    "provider": "fake"
+  },
+  "counts": {
+    "requested": 200,
+    "enqueued": 200,
+    "deduped": 0,
+    "cached": 0,
+    "done": 200,
+    "failed": 0,
+    "unfinished": 0
+  },
+  "queueMs": {
+    "p50": 249,
+    "p95": 495,
+    "max": 510
+  },
+  "enqueueToDoneMs": {
+    "p50": 274,
+    "p95": 516,
+    "max": 527
+  }
+}

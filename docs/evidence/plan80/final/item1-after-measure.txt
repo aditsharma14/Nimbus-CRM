@@ -1,0 +1,2 @@
+confirmed p50=466.3 p95=469.5 | fresh p50=466.7 p95=470.1 | pending p50=466.9 p95=469.3 | old p50=466.8 p95=469.4
+confirmed p50=465.6 p95=469.2 | fresh p50=465.9 p95=469.3 | pending p50=467.1 p95=470.3 | old p50=466.1 p95=469.0

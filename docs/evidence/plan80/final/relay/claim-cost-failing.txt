@@ -1,0 +1,53 @@
+
+ RUN  v5.1.2 C:/MyCode/AI-CRM/backend
+
+ ❯ tests/webhook-claim-cost.test.js (3 tests | 3 failed) 4330ms
+   ❯ claimNext with held deliveries ahead of a ready one (3)
+     × 25 held: finds the ready one in a bounded number of queries 86ms
+     × 500 held: finds the ready one in a bounded number of queries 729ms
+     × 2000 held: finds the ready one in a bounded number of queries 2363ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 3 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/webhook-claim-cost.test.js > claimNext with held deliveries ahead of a ready one > 25 held: finds the ready one in a bounded number of queries
+AssertionError: expected 29 to be less than or equal to 12
+ ❯ tests/webhook-claim-cost.test.js:68:23
+     66|       // The expired leases, three pages of two queries (the page and …
+     67|       // the claim: at most 12 however many are held (before: one quer…
+     68|       expect(queries).toBeLessThanOrEqual(12)
+       |                       ^
+     69|     },
+     70|     60_000,
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/3]⎯
+
+ FAIL  tests/webhook-claim-cost.test.js > claimNext with held deliveries ahead of a ready one > 500 held: finds the ready one in a bounded number of queries
+AssertionError: expected 523 to be less than or equal to 12
+ ❯ tests/webhook-claim-cost.test.js:68:23
+     66|       // The expired leases, three pages of two queries (the page and …
+     67|       // the claim: at most 12 however many are held (before: one quer…
+     68|       expect(queries).toBeLessThanOrEqual(12)
+       |                       ^
+     69|     },
+     70|     60_000,
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/3]⎯
+
+ FAIL  tests/webhook-claim-cost.test.js > claimNext with held deliveries ahead of a ready one > 2000 held: finds the ready one in a bounded number of queries
+AssertionError: expected 2083 to be less than or equal to 12
+ ❯ tests/webhook-claim-cost.test.js:68:23
+     66|       // The expired leases, three pages of two queries (the page and …
+     67|       // the claim: at most 12 however many are held (before: one quer…
+     68|       expect(queries).toBeLessThanOrEqual(12)
+       |                       ^
+     69|     },
+     70|     60_000,
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/3]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  3 failed (3)
+   Start at  14:55:58
+   Duration  5.77s (tests 78%, setup 15%, import 5%, transform 2%)
+

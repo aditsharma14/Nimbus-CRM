@@ -1,0 +1,40 @@
+
+ RUN  v5.1.2 C:/MyCode/AI-CRM/backend
+
+ ❯ tests/register-timing.test.js (2 tests | 2 failed) 17763ms
+   ❯ register-org timing (ADR 0044) (2)
+     × a confirmed, a new, a pending and an old unconfirmed address take the same time, within 10% at the median 11992ms
+     × a slow mail server does not show through: the answer comes within the floor, mail still on its way 4745ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/register-timing.test.js > register-org timing (ADR 0044) > a confirmed, a new, a pending and an old unconfirmed address take the same time, within 10% at the median
+AssertionError: confirmed p50=63.5 p95=93.8 | fresh p50=75.9 p95=102.1 | pending p50=79.2 p95=110.9 | old p50=127.7 p95=179.6: expected 0.502477422102925 to be less than 0.1
+ ❯ tests/register-timing.test.js:90:76
+     88|     if (process.env.MEASURE_FILE) appendFileSync(process.env.MEASURE_F…
+     89|     const all = Object.values(medians)
+     90|     expect((Math.max(...all) - Math.min(...all)) / Math.max(...all), l…
+       |                                                                            ^
+     91|   }, 300_000)
+     92|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  tests/register-timing.test.js > register-org timing (ADR 0044) > a slow mail server does not show through: the answer comes within the floor, mail still on its way
+AssertionError: expected 4743.213200000002 to be less than 1500
+ ❯ tests/register-timing.test.js:102:18
+    100|     const took = performance.now() - t
+    101|     expect(res.status).toBe(202)
+    102|     expect(took).toBeLessThan(1500)
+       |                  ^
+    103|   }, 20_000)
+    104| })
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  2 failed (2)
+   Start at  00:31:20
+   Duration  20.22s (tests 89%, import 4%, setup 4%, transform 2%)
+

@@ -1,0 +1,31 @@
+
+ RUN  v5.1.2 C:/MyCode/AI-CRM/backend
+
+ ❯ tests/rag-claim-dead-worker.test.js (4 tests | 1 failed) 1784ms
+   ❯ a worker that dies on the last attempt (CRM-2) (4)
+     × its job ends failed, and the later job for the same record is claimed 88ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/rag-claim-dead-worker.test.js > a worker that dies on the last attempt (CRM-2) > its job ends failed, and the later job for the same record is claimed
+AssertionError: the later job runs: expected 'undefined' to be '6b302880890c82957201884e' // Object.is equality
+
+Expected: "6b302880890c82957201884e"
+Received: "undefined"
+
+ ❯ tests/rag-claim-dead-worker.test.js:33:56
+     31|     const later = await job({ orgId, recordId, kind: 'delete', state: …
+     32|     const claimed = await claimNextIndex('w1', { leaseMs: 30_000 })
+     33|     expect(String(claimed?._id), 'the later job runs').toBe(String(lat…
+       |                                                        ^
+     34|     const after = await RagIndexJob.findById(dead._id).lean()
+     35|     expect(after.state).toBe('failed')
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 3 passed (4)
+   Start at  02:20:03
+   Duration  4.53s (tests 43%, setup 38%, import 14%, transform 4%)
+

@@ -1,0 +1,72 @@
+
+ RUN  v5.1.2 C:/MyCode/AI-CRM/backend
+
+ ❯ tests/webhook-limit-race.test.js (3 tests | 2 failed) 4035ms
+   ❯ the endpoint limit under parallel creates (CRM-7) (3)
+     × ten creates at once with room for two give exactly two endpoints and eight LIMIT_REACHED 1127ms
+     × from empty, thirty creates at once end at exactly the limit 1375ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/webhook-limit-race.test.js > the endpoint limit under parallel creates (CRM-7) > ten creates at once with room for two give exactly two endpoints and eight LIMIT_REACHED
+AssertionError: expected [ 201, 201, 201, 201, 201, 201, …(4) ] to deeply equal [ 201, 201, 409, 409, 409, 409, …(4) ]
+
+- Expected
++ Received
+
+  [
+    201,
+    201,
+-   409,
+-   409,
+-   409,
+-   409,
+-   409,
+-   409,
+-   409,
+-   409,
++   201,
++   201,
++   201,
++   201,
++   201,
++   201,
++   201,
++   201,
+  ]
+
+ ❯ tests/webhook-limit-race.test.js:37:22
+     35|     const results = await Promise.all(roles.map((role) => create(ctx, …
+     36|     const statuses = results.map((r) => r.status).sort()
+     37|     expect(statuses).toEqual([201, 201, 409, 409, 409, 409, 409, 409, …
+       |                      ^
+     38|     for (const r of results.filter((x) => x.status === 409)) expect(r.…
+     39|     expect(await WebhookEndpoint.countDocuments({ orgId: ctx.org._id }…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  tests/webhook-limit-race.test.js > the endpoint limit under parallel creates (CRM-7) > from empty, thirty creates at once end at exactly the limit
+AssertionError: expected [ …(30) ] to have a length of 20 but got 30
+
+- Expected
++ Received
+
+- 20
++ 30
+
+ ❯ tests/webhook-limit-race.test.js:44:53
+     42|   it('from empty, thirty creates at once end at exactly the limit', as…
+     43|     const results = await Promise.all(Array.from({ length: 30 }, () =>…
+     44|     expect(results.filter((r) => r.status === 201)).toHaveLength(MAX_E…
+       |                                                     ^
+     45|     expect(results.filter((r) => r.status === 409)).toHaveLength(30 - …
+     46|     expect(await WebhookEndpoint.countDocuments({ orgId: ctx.org._id }…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  2 failed | 1 passed (3)
+   Start at  02:25:08
+   Duration  8.61s (tests 49%, import 22%, setup 19%, transform 10%)
+
