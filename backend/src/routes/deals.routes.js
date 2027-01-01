@@ -6,8 +6,16 @@ import { actorOf, auth } from '../middleware/auth.js'
 import { param, requirePermission, validate, validatedQuery } from '../middleware/guards.js'
 import { idempotent } from '../middleware/idempotency.js'
 import { idParam } from '../schemas/common.js'
-import { dealBoardQuery, dealCreate, dealListQuery, dealMoveStage, dealUpdate } from '../schemas/deals.js'
+import {
+  dealBoardQuery,
+  dealCreate,
+  dealListQuery,
+  dealMoveStage,
+  dealQuietQuery,
+  dealUpdate,
+} from '../schemas/deals.js'
 import * as dealsService from '../services/dealsService.js'
+import { quietDeals } from '../services/quietDealsService.js'
 import { apiResponse, asyncHandler } from '../utils/http.js'
 
 const router = Router()
@@ -29,6 +37,13 @@ router.get(
   requirePermission('crm', 'read'),
   validate({ query: dealBoardQuery }),
   asyncHandler(async (req, res) => apiResponse(res, await dealsService.board(actorOf(req), validatedQuery(req)))),
+)
+
+router.get(
+  '/quiet',
+  requirePermission('crm', 'read'),
+  validate({ query: dealQuietQuery }),
+  asyncHandler(async (req, res) => apiResponse(res, await quietDeals(actorOf(req), validatedQuery(req)))),
 )
 
 router.get(

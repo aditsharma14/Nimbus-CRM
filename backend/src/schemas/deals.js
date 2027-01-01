@@ -69,3 +69,7 @@ export const dealListQuery = listQuery(dealList)
 // The Kanban board's one read: all stages at once, optionally one owner's deals. Strict like every list query.
 export const dealBoardQuery = z.object({ ownerId: optionalObjectId }).strict()
 /** @typedef {z.infer<typeof dealBoardQuery>} DealBoardQuery */
+
+// The dashboard's "going quiet" list: the whole org's open deals, or one owner's. Strict like every list query.
+export const dealQuietQuery = z.object({ ownerId: optionalObjectId }).strict()
+/** @typedef {z.infer<typeof dealQuietQuery>} DealQuietQuery */
