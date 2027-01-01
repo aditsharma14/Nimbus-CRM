@@ -5,10 +5,12 @@
 import { http, HttpResponse } from 'msw'
 
 import { canModifyRecord, hasPermission } from '../lib/constants.js'
+import { canonicalJson } from './canonicalJson.js'
 import { createDemoChat } from './chat.js'
 import { fail, ok } from './envelope.js'
 import { createIntegrationsDemo, exportCsv } from './integrations.js'
 import { briefKey, buildBundle, fakeBrief } from './leadBrief.js'
+import { dateCompletion, quietDeals } from './quiet.js'
 import { matching, pinExact } from './search.js'
 import { createSeed, oid } from './seed.js'
 
@@ -32,16 +34,6 @@ const unauthorized = (message, code = 'UNAUTHORIZED') => new ApiError(401, code,
 const ID = /^[0-9a-f]{24}$/
 // backend/src/schemas/idempotency.js
 const IDEMPOTENCY_KEY = /^[A-Za-z0-9._:-]{16,64}$/
-/** JSON with object keys sorted at every depth (the API's idempotencyService.canonicalJson). */
-const canonicalJson = (value) => {
-  if (Array.isArray(value)) return `[${value.map(canonicalJson).join(',')}]`
-  if (value && typeof value === 'object') {
-    const entries = Object.entries(value).filter(([, v]) => v !== undefined)
-    entries.sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
-    return `{${entries.map(([k, v]) => `${JSON.stringify(k)}:${canonicalJson(v)}`).join(',')}}`
-  }
-  return JSON.stringify(value ?? null)
-}
 const clone = (value) => structuredClone(value)
 // JSON drops undefined, as the real API never sends a field it didn't store.
 const json = (value) => JSON.parse(JSON.stringify(value))
@@ -199,7 +191,7 @@ export function createDemoApi({ now = () => new Date(), chatDelayMs = 25 } = {})
     cached,
     provider: 'fake',
     model: 'fake',
-    promptVersion: 'lead-brief/2',
+    promptVersion: 'lead-brief/3',
     truncated: bundle.truncated,
     generatedAt: entry.generatedAt,
   })
@@ -549,7 +541,7 @@ export function createDemoApi({ now = () => new Date(), chatDelayMs = 25 } = {})
       applyStage(record, null, toStage, actor)
       return record
     }
-    db[resource].push(record)
+    db[resource].push(dateCompletion(record, when))
     if (spec.logged) log(actor, 'create', spec.logged, record, `Created ${noun(spec, record)}`)
     return record
   }
@@ -565,7 +557,7 @@ export function createDemoApi({ now = () => new Date(), chatDelayMs = 25 } = {})
     const endAt = clean.endAt ?? ((clean.cleared ?? []).includes('endAt') ? undefined : record.endAt)
     if (startAt && endAt && Date.parse(endAt) < Date.parse(startAt))
       throw badRequest('endAt: must not be before startAt')
-    Object.assign(record, clean, { updatedAt: stamp() })
+    dateCompletion(Object.assign(record, clean, { updatedAt: stamp() }), stamp())
     // A field with a default goes back to it, as the API does (ADR 0043); any other is removed.
     const defaults = spec.defaults()
     for (const field of clean.cleared ?? []) {
@@ -697,7 +689,7 @@ export function createDemoApi({ now = () => new Date(), chatDelayMs = 25 } = {})
       populated(RESOURCES[resource], findReadable(resource, params.id)),
     ]),
     route('post', `/${resource}`, ({ actor, body }) => [create(resource, actor, body), 201], {
-      idempotent: resource === 'leads' || resource === 'deals',
+      idempotent: ['leads', 'deals', 'activities'].includes(resource),
     }),
     route('patch', `/${resource}/:id`, ({ actor, params, body }) => [update(resource, actor, params.id, body)]),
     route('delete', `/${resource}/:id`, ({ actor, params }) => {
@@ -824,7 +816,7 @@ export function createDemoApi({ now = () => new Date(), chatDelayMs = 25 } = {})
     route('patch', '/activities/:id/toggle-status', ({ actor, params }) => {
       const activity = findWritable('activities', actor, params.id)
       Object.assign(activity, { status: activity.status === 'done' ? 'open' : 'done', updatedAt: stamp() })
-      const done = activity.status === 'done'
+      const done = dateCompletion(activity, stamp()).status === 'done'
       log(
         actor,
         'toggle',
@@ -869,6 +861,14 @@ export function createDemoApi({ now = () => new Date(), chatDelayMs = 25 } = {})
           orphans: column((key) => !known.has(key)),
         },
       ]
+    }),
+    // The dashboard's quiet deals (quietDealsService). Before the crud routes, or "quiet" is an :id.
+    route('get', '/deals/quiet', ({ url }) => {
+      for (const key of new Set(url.searchParams.keys()))
+        if (key !== 'ownerId') throw badRequest(`Unrecognized key: "${key}"`)
+      const ownerId = url.searchParams.get('ownerId')
+      if (ownerId && id(ownerId) !== true) throw badRequest('ownerId: Invalid id')
+      return quietDeals(db, url.searchParams, now())
     }),
     ...Object.keys(RESOURCES).flatMap(crudRoutes),
 

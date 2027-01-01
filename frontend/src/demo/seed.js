@@ -174,6 +174,7 @@ export function createSeed(now = new Date()) {
       if (type === 'task') activity.dueDate = when
       else Object.assign(activity, { startAt: when, endAt: new Date(Date.parse(when) + 60 * 60 * 1000).toISOString() })
       if (link) activity.linkedTo = { entityType: link[0], entityId: entityId(link) }
+      if (status === 'done') activity.completedAt = activity.updatedAt
       return activity
     },
   )
