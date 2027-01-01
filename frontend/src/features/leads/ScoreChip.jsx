@@ -26,9 +26,9 @@ export function ScoreChip({ prediction }) {
 export function ScoreReasons({ prediction }) {
   if (!prediction) return null
   return (
-    <section aria-labelledby="score-heading" className="mb-6 rounded-md border border-border p-4">
+    <section aria-labelledby="score-heading" className="rounded-lg border border-border bg-card p-4">
       <div className="flex flex-wrap items-center gap-3">
-        <h2 id="score-heading" className="font-serif text-lg font-semibold">
+        <h2 id="score-heading" className="text-sm font-semibold">
           Win chance
         </h2>
         <ScoreChip prediction={prediction} />

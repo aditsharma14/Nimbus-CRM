@@ -18,7 +18,7 @@ export function EmailLead({ lead }) {
   const href = template ? mailtoFor(lead, template) : null
   if (!lead.email || templates.length === 0) return null
   return (
-    <div className="mt-3 flex flex-wrap items-center gap-2">
+    <div className="flex flex-wrap items-center gap-2">
       <select
         aria-label="Email template"
         className={`${fieldClasses(false)} max-w-xs`}

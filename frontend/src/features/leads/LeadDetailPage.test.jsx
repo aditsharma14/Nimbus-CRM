@@ -78,9 +78,13 @@ describe('LeadDetailPage', () => {
     const seen = serveLead()
     renderPage()
     expect(await screen.findByRole('heading', { name: 'Ravi Deshpande' })).toBeInTheDocument()
-    expect(
-      screen.getByText(/Sahyadri Packaging · ravi@sahyadri.example · from IndiaMART · score 72/),
-    ).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'ravi@sahyadri.example' })).toHaveAttribute(
+      'href',
+      'mailto:ravi@sahyadri.example',
+    )
+    expect(screen.getByText('from IndiaMART')).toBeInTheDocument()
+    // The old `score` field: nothing in the app sets it, and beside a win chance it read as a second, contradicting one.
+    expect(screen.queryByText(/score 72/)).toBeNull()
 
     const items = within(await screen.findByRole('list')).getAllByRole('listitem')
     expect(items.map((li) => li.id)).toEqual([
@@ -116,6 +120,35 @@ describe('LeadDetailPage', () => {
       ['note', '2026-11-03T16:00:00.000Z'],
       ['call', '2026-10-30T11:00:00.000Z'],
     ])
+  })
+})
+
+describe('the lead page for a rep', () => {
+  const prediction = { probability: 0.3, reasons: [], model: 'lead-score-v1', scoredAt: '2026-11-04T00:00:00.000Z' }
+
+  it('a phone number is tap-to-call', async () => {
+    serveLead({ lead: { ...LEAD, phone: '+91 98300 55219' } })
+    renderPage()
+    expect(await screen.findByRole('link', { name: '+91 98300 55219' })).toHaveAttribute('href', 'tel:+919830055219')
+  })
+
+  it('shows the win chance once', async () => {
+    serveLead({ lead: { ...LEAD, prediction } })
+    renderPage()
+    await screen.findByRole('heading', { name: 'Ravi Deshpande' })
+    expect(screen.getAllByText('cool 30%')).toHaveLength(1)
+  })
+
+  it('puts the AI brief above the email picker', async () => {
+    serveLead()
+    server.use(
+      http.get(`${API}/config`, () => ok({ emailEnabled: false, aiEnabled: true })),
+      http.get(`${API}/org/email-templates`, () => ok([{ _id: 't1', name: 'Hello', subject: 's', body: 'b' }])),
+    )
+    renderPage()
+    const brief = await screen.findByRole('heading', { name: 'AI brief' })
+    const picker = await screen.findByRole('combobox', { name: 'Email template' })
+    expect(brief.compareDocumentPosition(picker) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 })
 

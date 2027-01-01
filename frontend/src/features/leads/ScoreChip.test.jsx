@@ -66,7 +66,7 @@ describe('ScoreReasons', () => {
 })
 
 describe('on the lead page', () => {
-  it('shows the chip next to the status and the reasons beside the brief', async () => {
+  it('shows the win chance once, with its reasons', async () => {
     const id = 'a'.repeat(24)
     server.use(
       http.get(`${API}/leads/:id`, () =>
@@ -92,7 +92,7 @@ describe('on the lead page', () => {
       { session: makeUser('member'), route: `/leads/${id}` },
     )
     expect(await screen.findByRole('heading', { name: 'Ravi' })).toBeInTheDocument()
-    expect((await screen.findAllByText(/hot 72%/)).length).toBe(2)
+    expect(await screen.findAllByText(/hot 72%/)).toHaveLength(1)
     expect(screen.getByText('Came from a referral')).toBeInTheDocument()
   })
 })
