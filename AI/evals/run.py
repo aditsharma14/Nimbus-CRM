@@ -62,6 +62,16 @@ def _contains_any(text: str, needles: list[str]) -> bool:
     return any(n.lower() in text.lower() for n in needles)
 
 
+# Words that present something as having happened most recently.
+RECENCY = re.compile(r"\b(latest|most recent(ly)?|recently|last (update|activity|contact|interaction|step))\b", re.I)
+
+
+def _called_latest(summary: str, needles: list[str]) -> bool:
+    """True when one sentence both speaks of recency and names the thing, which has not happened."""
+    sentences = re.split(r"(?<=[.!?])\s+", summary)
+    return any(RECENCY.search(s) and _contains_any(s, needles) for s in sentences)
+
+
 def run_checks(case: Case, brief: LeadBrief | None, meta: CallMeta, error: str | None) -> dict[str, bool | None]:
     """True/False per check, None when it does not apply to this case. The first four are the plumbing checks CI
     runs on the fake provider; the rest measure the model."""
@@ -102,6 +112,9 @@ def run_checks(case: Case, brief: LeadBrief | None, meta: CallMeta, error: str |
             brief.next_action.due_date <= case.request.today + timedelta(days=exp["maxDueDays"]) if produced else False
         )
         if "maxDueDays" in exp
+        else None,
+        "future_not_called_latest": (not _called_latest(brief.summary, exp["notCalledLatest"]) if produced else False)
+        if "notCalledLatest" in exp
         else None,
         "writes_english": (sum(ch.isascii() for ch in letters) / max(len(letters), 1) >= 0.95 if produced else False)
         if exp.get("english")

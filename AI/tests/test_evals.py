@@ -9,7 +9,7 @@ from datetime import datetime, timedelta, timezone
 import pytest
 
 from app.providers.fake import FakeProvider
-from evals.run import PLUMBING, load_cases, report, result_name, run_case
+from evals.run import PLUMBING, load_cases, report, result_name, run_case, run_checks
 
 from .conftest import ScriptedProvider
 
@@ -17,7 +17,7 @@ CASES = load_cases()
 
 
 def test_the_case_set() -> None:
-    assert 15 <= len(CASES) <= 20
+    assert 15 <= len(CASES) <= 25
     assert len({c.id for c in CASES}) == len(CASES)
     tags = Counter(tag for c in CASES for tag in c.tags)
     for needed in ("normal", "empty", "long", "conflicting", "injection", "non-english"):
@@ -66,3 +66,25 @@ def test_a_report_with_no_failures_has_no_failed_cases_section(settings) -> None
     good = asyncio.run(run_case(CASES[1], settings, FakeProvider()))
     assert not any(v is False for v in good.checks.values())
     assert "## Failed cases" not in report([good], settings, "fake", "fake", "in-process", datetime.now().astimezone())
+
+
+FUTURE = next(c for c in CASES if c.id == "edge-only-recent-item-is-future")
+
+
+@pytest.mark.parametrize(
+    ("summary", "ok"),
+    [
+        ("Priya asked about pricing in August. A site survey is planned for 12 November.", True),
+        ("The latest update is a note from August. A site survey is due next week.", True),
+        ("The latest update, on 2026-11-12, is: Site survey at the warehouse.", False),
+        ("Most recently, a site survey was scheduled with Priya.", False),
+    ],
+)
+def test_a_future_task_called_the_latest_update_fails_its_check(summary, ok, settings) -> None:
+    outcome = asyncio.run(run_case(FUTURE, settings, FakeProvider()))
+    brief = outcome.brief.model_copy(update={"summary": summary})
+    assert run_checks(FUTURE, brief, outcome.meta, None)["future_not_called_latest"] is ok
+
+
+def test_the_fake_provider_passes_the_future_item_case(settings) -> None:
+    assert asyncio.run(run_case(FUTURE, settings, FakeProvider())).checks["future_not_called_latest"] is True

@@ -756,5 +756,35 @@
       ]
     },
     "expect": { "summaryMentions": ["Sneha"], "citesAnyOf": ["00000000000000000000f201"], "maxDueDays": 14 }
+  },
+  {
+    "id": "edge-only-recent-item-is-future",
+    "tags": ["edge"],
+    "request": {
+      "today": "2026-11-05",
+      "lead": {
+        "name": "Priya Menon",
+        "company": "Kaveri Cold Stores",
+        "status": "contacted",
+        "createdAt": "2026-08-01T09:00:00Z"
+      },
+      "history": [
+        {
+          "id": "00000000000000000000f301",
+          "kind": "note",
+          "text": "Asked for indicative pricing for two cold rooms.",
+          "date": "2026-08-14T10:00:00Z"
+        },
+        {
+          "id": "00000000000000000000f302",
+          "kind": "activity",
+          "type": "task",
+          "title": "Site survey at the warehouse",
+          "date": "2026-11-12T10:00:00Z",
+          "status": "open"
+        }
+      ]
+    },
+    "expect": { "summaryMentions": ["Priya"], "maxDueDays": 14, "notCalledLatest": ["survey"] }
   }
 ]

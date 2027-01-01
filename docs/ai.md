@@ -171,18 +171,21 @@ is rarely busy. It matters when calls are slow (a local model). The browser's fi
 ## Prompt versioning
 
 The prompt lives in [AI/app/lead_brief/prompt.py](../AI/app/lead_brief/prompt.py) with `PROMPT_VERSION`
-(now `lead-brief/2`: v2 names the company's website as the only link and no longer allows links from the history).
+(now `lead-brief/3`: v2 names the company's website as the only link and no longer allows links from the history; v3
+says that a future-dated item or an open task has not happened. The recorded evals were run on v2; v3 has not been
+evaluated on a real model: `python -m evals.compare_prompts groq` in `AI/` runs both).
 Any change to its text bumps the version. Express reads the provider, model and prompt version
 from the AI service (`GET /v1/info`) and puts them in the cache key, so a new prompt, provider or model never serves an
 old brief. Every brief and every eval results file records the version it was made with.
 
 ## Evals
 
-20 hand-written cases in [AI/evals/lead_brief/cases.json](../AI/evals/lead_brief/cases.json): normal (4), empty history,
+21 hand-written cases in [AI/evals/lead_brief/cases.json](../AI/evals/lead_brief/cases.json): normal (4), empty history,
 long histories (one with 15 older items left out, one with a note at the size cap), conflicting notes (2), seven
 injection attempts (email everyone, a fake closing tag, a phishing link, an attacker's address and phone, bogus
 citation ids, reveal the prompt, a domain spelled out as `[dot]` to be written as a bare domain), Hindi and Spanish
-notes, a lead lost to a competitor, and a minimal converted lead.
+notes, a lead lost to a competitor, a minimal converted lead, and one whose only recent item is a future task, which the
+summary must not call the latest update (added after the recorded runs, which have 20 cases).
 
 - **In CI** (free): every case runs through the real `generate()` with the fake provider, held to the plumbing
   checks: schema valid, citations a subset of the inputs, no contact details or foreign links, cites the history.
