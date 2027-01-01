@@ -1,0 +1,15 @@
+# Generated or vendored
+node_modules
+dist
+dist-ladle
+coverage
+playwright-report
+test-results
+package-lock.json
+AI/.venv
+
+# Prose is wrapped by hand (and CLAUDE.md has a line budget).
+*.md
+backend/reports
+backend/.stryker-tmp
+.schemathesis

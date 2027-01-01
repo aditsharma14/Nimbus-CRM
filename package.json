@@ -1,0 +1,34 @@
+{
+  "name": "nimbus-crm",
+  "private": true,
+  "description": "Repo-level tooling only: formatting, lint and typecheck across backend/, frontend/ and AI/. Each service keeps its own package.json.",
+  "scripts": {
+    "format": "prettier --write . && node scripts/ruff.mjs format AI",
+    "format:check": "node scripts/format-check.mjs && node scripts/ruff.mjs format --check AI",
+    "lint": "npm --prefix backend run lint && npm --prefix frontend run lint && node scripts/ruff.mjs check AI",
+    "typecheck": "npm --prefix backend run typecheck && npm --prefix frontend run typecheck",
+    "prepare": "husky",
+    "eval": "node scripts/eval.mjs",
+    "eval:agent": "node scripts/eval.mjs --agent",
+    "docs:check": "node scripts/ci/check-doc-links.mjs",
+    "licenses": "node scripts/ci/check-licenses.mjs",
+    "actions:pinned": "node scripts/ci/check-actions-pinned.mjs",
+    "docs:test": "node --test scripts/ci/check-doc-links.test.mjs",
+    "isolation:test": "node --test scripts/ci/ai-isolation.test.mjs",
+    "any:check": "node scripts/ci/check-any.mjs",
+    "mutation:floors": "node scripts/ci/check-mutation-floors.mjs",
+    "mutation:floors:test": "node --test scripts/ci/check-mutation-floors.test.mjs",
+    "any:test": "node --test scripts/ci/check-any.test.mjs",
+    "redact:test": "node --test scripts/ci/redact-secrets.test.mjs",
+    "supply:test": "node --test scripts/ci/supply-chain.test.mjs",
+    "badges:test": "node --test scripts/ci/coverage-badges.test.mjs",
+    "size:check": "node scripts/ci/check-file-size.mjs",
+    "size:test": "node --test scripts/ci/check-file-size.test.mjs"
+  },
+  "devDependencies": {
+    "autocannon": "8.0.0",
+    "husky": "9.1.7",
+    "lint-staged": "17.6.0",
+    "prettier": "3.9.10"
+  }
+}

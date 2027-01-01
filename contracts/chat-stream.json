@@ -1,0 +1,45 @@
+{
+  "citations": {
+    "citations": [
+      {
+        "n": "number",
+        "recordType": "string",
+        "recordId": "id",
+        "title": "string"
+      }
+    ]
+  },
+  "done": {
+    "messageId": "id",
+    "answered": "boolean"
+  },
+  "error": {
+    "code": "string",
+    "message": "string"
+  },
+  "meta": {
+    "answered": "boolean",
+    "promptVersion": "string",
+    "model?": "string",
+    "agent?": "boolean"
+  },
+  "proposal": {
+    "id": "id",
+    "tool": "string",
+    "summary": "string",
+    "state": "string",
+    "expiresAt": "date",
+    "details": [{ "label": "string", "value": "string" }]
+  },
+  "step": {
+    "id": "string",
+    "name": "string",
+    "status": "string"
+  },
+  "thread": {
+    "threadId": "id"
+  },
+  "token": {
+    "text": "string"
+  }
+}

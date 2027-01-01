@@ -1,0 +1,2 @@
+# Mechanical commits that git blame should skip, one full hash per line. None yet in this repository.
+# Enable once per clone: git config blame.ignoreRevsFile .git-blame-ignore-revs
