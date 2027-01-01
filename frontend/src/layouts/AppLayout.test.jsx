@@ -165,6 +165,24 @@ describe('header', () => {
     expect(screen.queryByText("You're all caught up.")).toBeNull()
   })
 
+  it.each([
+    ['Win32', 'Ctrl K'],
+    ['MacIntel', '⌘ K'],
+  ])('the search button shows the shortcut for %s', async (platform, hint) => {
+    vi.spyOn(navigator, 'platform', 'get').mockReturnValue(platform)
+    await setup()
+    const button = screen.getByRole('button', { name: 'Search' })
+    // Drawn by CSS, so the visible text stays the accessible name (axe: label-content-name-mismatch).
+    expect(button.querySelector('kbd')).toHaveAttribute('data-keys', hint)
+    expect(button).toHaveTextContent(/^Search$/)
+  })
+
+  it('names the page once, without repeating the product name', async () => {
+    await setup()
+    expect(screen.getByRole('banner')).not.toHaveTextContent('Nimbus CRM')
+    expect(screen.getByRole('banner')).toHaveTextContent('Dashboard')
+  })
+
   it('a guest sees the banner and a Sign up link, and no account menu', async () => {
     server.use(http.get(`${API}/notifications`, () => page([])))
     renderWithProviders(shell(), { session: null })

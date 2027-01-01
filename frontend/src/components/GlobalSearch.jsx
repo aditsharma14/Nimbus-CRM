@@ -114,7 +114,7 @@ export default function GlobalSearch({ isOpen, onClose }) {
     <>
       {isOpen && (
         <div
-          className="fixed inset-0 z-overlay flex items-start justify-center bg-black/40 p-3 pt-4 motion-safe:animate-fade-in sm:pt-24"
+          className="ledger fixed inset-0 z-overlay flex items-start justify-center bg-black/40 p-3 pt-4 motion-safe:animate-fade-in sm:pt-24"
           onClick={handleClose}
         >
           <div

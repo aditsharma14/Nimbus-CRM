@@ -11,7 +11,13 @@ import NotificationsList from '../features/notifications/NotificationsList.jsx'
 /** The sidebar's links as a drawer, for screens below md. `children` is the nav. */
 export function MobileNav({ open, onOpenChange, children }) {
   return (
-    <Drawer open={open} onOpenChange={onOpenChange} title="Nimbus CRM" side="left">
+    <Drawer
+      open={open}
+      onOpenChange={onOpenChange}
+      title="Nimbus CRM"
+      side="left"
+      className="ledger text-text [&_h2]:text-text"
+    >
       {children}
     </Drawer>
   )
@@ -20,6 +26,7 @@ export function MobileNav({ open, onOpenChange, children }) {
 export function ProfileMenu({ user, onLogout, trigger, defaultOpen }) {
   return (
     <DropdownMenu
+      className="ledger text-text"
       defaultOpen={defaultOpen}
       trigger={trigger}
       items={[
@@ -34,7 +41,7 @@ export function ProfileMenu({ user, onLogout, trigger, defaultOpen }) {
 export function NotificationsMenu({ trigger, defaultOpen = false }) {
   const [open, setOpen] = useState(defaultOpen)
   return (
-    <Popover trigger={trigger} open={open} onOpenChange={setOpen}>
+    <Popover trigger={trigger} open={open} onOpenChange={setOpen} className="ledger text-text">
       <NotificationsList onClose={() => setOpen(false)} />
     </Popover>
   )

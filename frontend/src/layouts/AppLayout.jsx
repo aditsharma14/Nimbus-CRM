@@ -1,7 +1,7 @@
 // Authenticated shell. From 360 px up: below md the sidebar is a drawer behind a menu button; md shows an icon rail;
 // lg and up the full sidebar, which can be collapsed to the rail (and is remembered). The header is sticky, with the
 // search palette (Ctrl+K, or the search button on a phone), notifications and the account menu.
-import { Command, Menu, PanelLeftClose, PanelLeftOpen, Search } from 'lucide-react'
+import { Menu, PanelLeftClose, PanelLeftOpen, Search } from 'lucide-react'
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { Link, Outlet, useLocation } from 'react-router-dom'
 
@@ -68,6 +68,7 @@ export default function AppLayout() {
     item.end ? location.pathname === item.to : location.pathname.startsWith(item.to),
   )
 
+  const shortcut = /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘ K' : 'Ctrl K'
   const profileTrigger = <ProfileTrigger user={user} {...warmUp} />
   const bell = <NotificationsBell {...warmUp} />
 
@@ -75,14 +76,12 @@ export default function AppLayout() {
     <div className="flex min-h-screen">
       <aside
         className={cn(
-          'sticky top-0 hidden h-screen shrink-0 flex-col border-r border-border bg-surface transition-[width] duration-slow md:flex',
+          'ledger sticky top-0 hidden h-screen shrink-0 flex-col border-r border-border bg-background text-text transition-[width] duration-slow md:flex',
           isSidebarCollapsed ? 'w-16' : 'w-16 lg:w-64',
         )}
       >
         <div className="flex items-center justify-center px-4 py-4 lg:justify-start">
-          <span
-            className={cn('hidden font-serif text-lg font-semibold text-primary', !isSidebarCollapsed && 'lg:block')}
-          >
+          <span className={cn('hidden px-2 text-lg font-semibold tracking-tight', !isSidebarCollapsed && 'lg:block')}>
             Nimbus CRM
           </span>
         </div>
@@ -104,8 +103,8 @@ export default function AppLayout() {
       </aside>
 
       <div className="flex min-h-screen min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-header flex items-center justify-between gap-2 border-b border-border bg-surface/90 px-4 py-2 backdrop-blur sm:px-6 sm:py-3">
-          <div className="flex min-w-0 items-center gap-2">
+        <header className="ledger sticky top-0 z-header flex items-center gap-2 border-b border-border bg-surface px-4 py-2 text-text sm:px-6">
+          <div className="flex min-w-0 flex-1 items-center gap-2 sm:flex-none lg:w-40">
             <Button
               variant="ghost"
               iconOnly
@@ -117,32 +116,25 @@ export default function AppLayout() {
             >
               <Menu size={20} strokeWidth={1.75} />
             </Button>
-            <p className="min-w-0 truncate text-sm text-muted">
-              <span className="hidden sm:inline">
-                Nimbus CRM <span className="mx-1.5">/</span>
-              </span>
-              <span className="font-medium text-text">{currentPage?.label ?? 'Dashboard'}</span>
-            </p>
+            <p className="min-w-0 truncate text-sm font-semibold">{currentPage?.label ?? 'Dashboard'}</p>
           </div>
 
-          <div className="flex shrink-0 items-center gap-1 sm:gap-2">
-            {/* An icon button like the theme toggle and the bell below sm; the outlined field with its label from sm. */}
+          <div className="flex shrink-0 items-center gap-1 sm:min-w-0 sm:flex-1 sm:gap-2">
+            {/* An icon button like the theme toggle and the bell below sm; from sm a search field, wide enough to be found. */}
             <button
               type="button"
               onClick={() => setIsSearchOpen(true)}
               {...warmUp}
               aria-label="Search"
-              className="flex h-touch w-touch items-center justify-center gap-2 rounded-md border border-transparent text-sm text-text hover:bg-text/5 sm:w-auto sm:border-border-strong sm:px-3 sm:text-muted sm:hover:bg-text/[0.03] md:h-9"
+              className="flex h-touch w-touch items-center justify-center gap-2 rounded-md border border-transparent text-sm text-text hover:bg-text/5 sm:mr-auto sm:w-full sm:max-w-md sm:justify-start sm:border-border-strong sm:bg-background sm:px-3 sm:text-muted md:h-9"
             >
               <Search size={16} strokeWidth={1.75} />
               <span className="hidden sm:inline">Search</span>
               <kbd
                 aria-hidden="true"
-                className="ml-2 hidden items-center gap-0.5 rounded border border-border-strong px-1 text-xs md:flex"
-              >
-                <Command size={11} strokeWidth={1.75} />
-                <span className="before:content-['K']" />
-              </kbd>
+                data-keys={shortcut}
+                className="ml-auto hidden shrink-0 rounded border border-border-strong px-1 text-xs before:content-[attr(data-keys)] md:block"
+              />
             </button>
 
             <ThemeToggle />
