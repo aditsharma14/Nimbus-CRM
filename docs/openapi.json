@@ -238,7 +238,18 @@
       },
       "post": {
         "operationId": "post_api_v1_activities",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255
+            }
+          }
+        ],
         "responses": {
           "400": {
             "description": "Error",
