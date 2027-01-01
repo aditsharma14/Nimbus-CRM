@@ -30,6 +30,19 @@ describe('steps', () => {
     expect(screen.getByText(/Read a lead/)).toBeInTheDocument()
     expect(screen.getByText('(failed)')).toBeInTheDocument()
   })
+
+  it('a running step says what it is doing; a failed one says why, without hovering', () => {
+    render(
+      <AgentSteps
+        steps={[
+          { id: 's1', name: 'pipeline_summary', status: 'running' },
+          { id: 's2', name: 'move_deal_stage', status: 'error', message: 'You can only change records you own.' },
+        ]}
+      />,
+    )
+    expect(screen.getByText('Reading the pipeline…')).toBeInTheDocument()
+    expect(screen.getByText('You can only change records you own.')).toBeVisible()
+  })
 })
 
 describe('a proposed change shows everything it will write (audit R1-01)', () => {
@@ -122,6 +135,18 @@ describe('a proposed change', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Confirm' }))
     expect(await screen.findByRole('alert')).toHaveTextContent('You can only change records you own.')
     expect(onChange).toHaveBeenCalledWith('a1', { state: 'failed' })
+  })
+
+  it('a change already answered elsewhere does not claim it was done', async () => {
+    server.use(
+      http.post(`${API}/ai/agent/actions/a1/confirm`, () => fail(409, 'ACTION_NOT_PENDING', 'Already handled.')),
+    )
+    const onChange = vi.fn()
+    render(<Proposals proposals={[card()]} onChange={onChange} />)
+    await userEvent.click(screen.getByRole('button', { name: 'Confirm' }))
+    await waitFor(() => expect(onChange).toHaveBeenCalledWith('a1', { state: 'handled' }))
+    render(<Proposals proposals={[card({ id: 'a9', state: 'handled' })]} onChange={onChange} />)
+    expect(screen.getByText('Already answered')).toBeInTheDocument()
   })
 
   it('a card that is no longer pending has no buttons, only its state', () => {

@@ -5,6 +5,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { Menu } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 
+import { LedgerPage } from '../../components/LedgerPage.jsx'
 import { Button } from '../../components/ui/Button.jsx'
 import { ConfirmDialog } from '../../components/ui/Dialog.jsx'
 import { Drawer } from '../../components/ui/Drawer.jsx'
@@ -16,6 +17,7 @@ import { apiErrorMessage } from '../../lib/utils.js'
 import { loadThread, refreshThreads, useDeleteThread, useThreads } from './chatApi.js'
 import { Composer } from './Composer.jsx'
 import { MessageView } from './MessageView.jsx'
+import { Suggestions } from './Suggestions.jsx'
 import { ThreadList } from './ThreadList.jsx'
 import { useChat } from './useChat.js'
 
@@ -94,7 +96,7 @@ export default function ChatPage() {
   )
 
   return (
-    <>
+    <LedgerPage>
       <PageHeader
         title="Chat"
         description="Ask a question; answers come from your own records, with sources."
@@ -121,11 +123,13 @@ export default function ChatPage() {
               </p>
             )}
             {chat.messages.length === 0 && !openError && (
-              <EmptyState
-                title="Ask about your CRM"
-                description="For example: which deals are closing this month, or what did we last discuss with Acme?"
-                className="m-auto"
-              />
+              <div className="m-auto flex flex-col items-center gap-3">
+                <EmptyState
+                  title="Ask about your CRM"
+                  description="Try one of these. Any change waits for your confirmation."
+                />
+                <Suggestions onAsk={chat.send} />
+              </div>
             )}
             {chat.messages.map((m, i) => (
               <MessageView
@@ -146,7 +150,7 @@ export default function ChatPage() {
         </section>
       </div>
 
-      <Drawer open={drawer} onOpenChange={setDrawer} title="Conversations" side="left" className="p-4">
+      <Drawer open={drawer} onOpenChange={setDrawer} title="Conversations" side="left" className="ledger p-4 text-text">
         {list}
       </Drawer>
 
@@ -165,6 +169,6 @@ export default function ChatPage() {
         description={`"${toDelete?.title ?? ''}" and its answers will be permanently removed.`}
         confirmLabel="Delete"
       />
-    </>
+    </LedgerPage>
   )
 }
