@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest'
 
 import { makeMember, makeUser } from '../../tests/factories.js'
 import { renderWithProviders } from '../../tests/render.jsx'
-import { API, fail, ok, page, server } from '../../tests/server.js'
+import { API, emptyDay, fail, ok, page, server } from '../../tests/server.js'
 import DashboardPage from './dashboard/DashboardPage.jsx'
 import NotesPanel from './notes/NotesPanel.jsx'
 import SettingsPage from './settings/SettingsPage.jsx'
@@ -84,7 +84,10 @@ describe('a failed load shows an error with Retry', () => {
     const overview = brokenUntilFixed('/dashboard/overview', () =>
       ok({ leadsByStatus: { new: 7 }, dealsByStage: [], openPipelineTotals: [], recentActivity: [] }),
     )
-    server.use(http.get(`${API}/org/pipeline-stages`, () => ok([])))
+    server.use(
+      ...emptyDay(),
+      http.get(`${API}/org/pipeline-stages`, () => ok([])),
+    )
     const user = userEvent.setup()
     renderWithProviders(<DashboardPage />, { session: makeUser('owner') })
 
@@ -95,6 +98,7 @@ describe('a failed load shows an error with Retry', () => {
 
   it('Dashboard reports: not a 0 win count', async () => {
     server.use(
+      ...emptyDay(),
       http.get(`${API}/dashboard/overview`, () =>
         ok({ leadsByStatus: {}, dealsByStage: [], openPipelineTotals: [], recentActivity: [] }),
       ),

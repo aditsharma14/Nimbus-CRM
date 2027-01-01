@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest'
 
 import { makeUser } from '../../../tests/factories.js'
 import { renderWithProviders } from '../../../tests/render.jsx'
-import { API, ok, page, server } from '../../../tests/server.js'
+import { API, emptyDay, ok, page, server } from '../../../tests/server.js'
 import DashboardPage from '../dashboard/DashboardPage.jsx'
 import PipelinePage from './PipelinePage.jsx'
 
@@ -187,6 +187,7 @@ describe('Pipeline with an org that has custom stages', () => {
 describe('Dashboard funnel with custom stages', () => {
   it("labels stages by the org's names and lists them in pipeline order", async () => {
     server.use(
+      ...emptyDay(),
       http.get(`${API}/org/pipeline-stages`, () => ok(CUSTOM_STAGES)),
       http.get(`${API}/dashboard/overview`, () =>
         ok({
