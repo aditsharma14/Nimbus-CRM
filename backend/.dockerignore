@@ -1,0 +1,27 @@
+# Keep local secrets and installs out of the image (the image runs npm ci itself).
+node_modules
+.env
+.env.*
+coverage
+npm-debug.log*
+
+# Development only: the mutation work copy and report, the tests, and the tool configs. The image runs the app, not the checks.
+.stryker-tmp
+reports
+tests
+stryker.config.mjs
+vitest.config.js
+vitest.mutation.config.js
+eslint.config.js
+
+# Not runtime files either (audit R3-12): the image's own recipe, the example env, the type-check config, and the scripts
+# that only a developer or CI runs. The operator scripts (backfills, sync-indexes, reconcile, seed-demo, backup) stay.
+Dockerfile
+.dockerignore
+.env.example
+tsconfig.json
+scripts/e2e-server.js
+scripts/stryker-bridge.js
+scripts/check-ts-optin.js
+scripts/checked-folders.js
+scripts/generate-openapi.js

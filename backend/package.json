@@ -1,0 +1,90 @@
+{
+  "name": "backend",
+  "version": "1.0.0",
+  "description": "",
+  "main": "src/server.js",
+  "scripts": {
+    "test": "vitest run",
+    "test:coverage": "vitest run --coverage",
+    "lint": "eslint . --max-warnings 0",
+    "typecheck": "node scripts/check-ts-optin.js && tsc --noEmit -p .",
+    "dev": "node --watch --import ./src/telemetry/register.js src/server.js | pino-pretty",
+    "start": "node --import ./src/telemetry/register.js src/server.js",
+    "worker": "node --watch --import ./src/telemetry/register.js src/worker.js | pino-pretty",
+    "openapi": "node scripts/generate-openapi.js",
+    "mutation": "stryker run",
+    "mutation:file": "node scripts/mutation-file.mjs"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "module",
+  "dependencies": {
+    "@opentelemetry/api": "^1.10.0",
+    "@opentelemetry/core": "^2.12.1",
+    "@opentelemetry/exporter-trace-otlp-http": "^0.302.0",
+    "@opentelemetry/instrumentation": "^0.302.0",
+    "@opentelemetry/instrumentation-express": "^0.74.1",
+    "@opentelemetry/instrumentation-http": "^0.302.0",
+    "@opentelemetry/instrumentation-mongodb": "^0.79.1",
+    "@opentelemetry/instrumentation-undici": "^0.36.1",
+    "@opentelemetry/resources": "^2.12.1",
+    "@opentelemetry/sdk-trace-base": "^2.12.1",
+    "@opentelemetry/sdk-trace-node": "^2.12.1",
+    "@prometheus-io/client": "^0.16.1",
+    "bcrypt": "^6.0.0",
+    "cookie-parser": "^1.4.7",
+    "cors": "^2.8.6",
+    "dotenv": "^17.4.2",
+    "express": "^5.2.1",
+    "helmet": "^8.2.0",
+    "jsonwebtoken": "^9.0.3",
+    "mongoose": "^9.7.3",
+    "nodemailer": "^10.6.8",
+    "pino": "^10.4.0",
+    "pino-http": "^11.0.0",
+    "zod": "^4.4.3"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@stryker-mutator/core": "^10.1.1",
+    "@stryker-mutator/vitest-runner": "^10.1.1",
+    "@types/bcrypt": "^6.0.0",
+    "@types/cookie-parser": "^1.4.10",
+    "@types/cors": "^2.8.19",
+    "@types/express": "^5.0.6",
+    "@types/jsonwebtoken": "^9.0.10",
+    "@types/node": "^26.6.6",
+    "@types/nodemailer": "^8.0.2",
+    "@types/supertest": "^7.2.1",
+    "@vitest/coverage-v8": "^5.0.5",
+    "eslint": "^10.6.0",
+    "eslint-config-prettier": "10.1.9",
+    "eslint-plugin-jsdoc": "^65.4.2",
+    "eslint-plugin-simple-import-sort": "14.0.0",
+    "fast-check": "^4.11.0",
+    "globals": "^17.7.0",
+    "mailparser": "^3.15.6",
+    "mongodb-memory-server": "^11.3.0",
+    "pino-pretty": "^13.2.0",
+    "smtp-server": "^3.22.1",
+    "supertest": "^7.3.1",
+    "typescript": "^6.0.3",
+    "vitest": "^5.0.5",
+    "yaml": "^2.9.1"
+  },
+  "overrides": {
+    "@opentelemetry/sdk-trace-base": {
+      "@opentelemetry/api": "$@opentelemetry/api"
+    },
+    "@opentelemetry/sdk-trace-node": {
+      "@opentelemetry/api": "$@opentelemetry/api"
+    },
+    "@opentelemetry/resources": {
+      "@opentelemetry/api": "$@opentelemetry/api"
+    },
+    "@opentelemetry/core": {
+      "@opentelemetry/api": "$@opentelemetry/api"
+    }
+  }
+}

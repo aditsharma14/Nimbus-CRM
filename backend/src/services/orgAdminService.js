@@ -1,0 +1,214 @@
+// @ts-check
+// Invite-token lifecycle, team/member/role mutations, org config.
+import crypto from 'node:crypto'
+
+import { env } from '../config/index.js'
+import Organization from '../models/Organization.js'
+import User from '../models/User.js'
+import { assertCanAssign, assertNotSelf, manageableRoles, memberMissOrForbidden } from '../policies/membership.js'
+import { badRequest, conflict, notFound } from '../utils/http.js'
+import { hashToken } from '../utils/tokens.js'
+import { logAdmin } from './activityLogService.js'
+import { assertActorStillMay, rolesThatMay } from './actorStanding.js'
+import { sendInvite } from './authEmailService.js'
+import { reserveInvite } from './mailThrottleService.js'
+import { describeTaken, takeBackPower } from './memberPowerService.js'
+import { findPending } from './pendingRegistration.js'
+import { noteRevoked, revoke } from './revocationService.js'
+
+/** @typedef {import('../types/index.js').Role} Role */
+/** @typedef {import('../types/index.js').AuthUser} AuthUser */
+/** @typedef {InstanceType<typeof Organization>} OrgDoc */
+/** @typedef {InstanceType<typeof User>} UserDoc */
+/** @typedef {import('../utils/http.js').AppError} AppError */
+
+// ---- Org profile ----
+
+/**
+ * @param {string} orgId
+ * @returns {Promise<OrgDoc>}
+ * @throws {AppError} 404
+ */
+export async function getOrg(orgId) {
+  const org = await Organization.findById(orgId)
+  if (!org) throw notFound('Organization not found.')
+  return org
+}
+
+// ---- Members ----
+
+/**
+ * @param {string} orgId
+ * @returns {Promise<UserDoc[]>}
+ */
+export async function listMembers(orgId) {
+  return User.find({ orgId }).select('name email role isEmailVerified createdAt').sort({ createdAt: 1 })
+}
+
+/**
+ * One open invite for an address. A resend takes the open one's place; expired ones are dropped either way.
+ * @param {AuthUser} actor
+ * @param {import('mongoose').HydratedDocument<import('../models/Organization.js').OrganizationRecord>} org With its
+ *   inviteTokens.
+ * @param {string} email
+ * @param {boolean | undefined} resend
+ * @returns {void}
+ * @throws {AppError} 403, 409 INVITE_PENDING
+ */
+function replaceOpenInvite(actor, org, email, resend) {
+  const address = email.toLowerCase()
+  for (const invite of [...org.inviteTokens]) {
+    if (invite.email !== address) continue
+    if (invite.expiresAt > new Date()) {
+      if (!resend)
+        throw conflict('That address already has an open invite. Revoke it to send a new one.', 'INVITE_PENDING')
+      // Replacing it takes it back, so it needs the same standing as inviting with its role.
+      assertCanAssign(actor, invite.role)
+    }
+    org.inviteTokens.pull(invite)
+  }
+}
+
+/**
+ * Inviting with a role grants it, so the same owner-only admin rule applies.
+ * @param {AuthUser} actor
+ * @param {import('../schemas/org.js').MemberInviteInput} input
+ * @returns {Promise<{ inviteUrl: string } | null>} While email is off, the link, for the inviting admin to pass on
+ *   (it's only ever in this response); null once invites go by email.
+ * @throws {AppError} 400 EMAIL_TAKEN, 403, 404, 409 INVITE_PENDING, 429 RATE_LIMITED
+ */
+export async function inviteMember(actor, { email, role, resend }) {
+  assertCanAssign(actor, role)
+  const orgId = actor.orgId
+  // Before anything is looked up, so an address with an account and one without are limited alike.
+  if (env.emailEnabled) await reserveInvite({ orgId: String(orgId), email })
+  const existing = await User.findOne({ email })
+  // A pending registration does not hold the address: accepting the invite replaces it (ADR 0044).
+  if (existing && !(await findPending(email)))
+    throw badRequest('An account with this email already exists.', 'EMAIL_TAKEN')
+
+  const rawToken = crypto.randomBytes(32).toString('hex')
+  const org = await Organization.db.transaction(async (session) => {
+    // First write: a removal or demotion that commits meanwhile conflicts with it and wins (audit N5-01, ADR 0037).
+    await assertActorStillMay(actor, rolesThatMay('members', 'manage', role), session)
+    const found = await Organization.findById(orgId).select('+inviteTokens').session(session)
+    if (!found) throw notFound('Organization not found.')
+    replaceOpenInvite(actor, found, email, resend)
+    found.inviteTokens.push({
+      tokenHash: hashToken(rawToken),
+      email,
+      role,
+      invitedBy: actor.id,
+      expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
+    })
+    await found.save({ session })
+    // The invited address and role, never the link (it is a live token).
+    await logAdmin(
+      {
+        orgId,
+        userId: actor.id,
+        action: 'member_invite',
+        entityType: 'invite',
+        entityId: found.inviteTokens.at(-1)?._id ?? orgId,
+        message: `Invited ${email} as ${role}`,
+      },
+      { session },
+    )
+    return found
+  })
+
+  // With email on the invite goes by mail. If that send fails, the inviting admin gets the link instead (this response is
+  // the only place it ever appears), so the invite is never lost. With email off, development prints the link too;
+  // production never does.
+  if (env.emailEnabled) {
+    if (!(await sendInvite(email, rawToken, org.name))) return { inviteUrl: `/invite/${rawToken}` }
+    // Only now is the address known to have received the link; accepting it may confirm the address (ADR 0045). If this
+    // write fails the invite stays "not emailed", so the person confirms with a link later: the safe side.
+    await Organization.updateOne(
+      { _id: orgId, 'inviteTokens.tokenHash': hashToken(rawToken) },
+      { $set: { 'inviteTokens.$.emailed': true } },
+    )
+    return null
+  }
+  if (env.nodeEnv !== 'production') {
+    console.log(`[orgAdminService] Invite link for ${email}: /invite/${rawToken}`)
+  }
+  return { inviteUrl: `/invite/${rawToken}` }
+}
+
+/**
+ * Policy (policies/membership.js): only the owner manages admins or grants
+ * admin, nobody re-roles themselves, the owner is never a target (404).
+ * `role` is typed as any Role (owner included) on purpose: the owner guard
+ * below protects callers that bypass the route's Zod enum.
+ * @param {AuthUser} actor
+ * @param {string} userId
+ * @param {Role} role
+ * @returns {Promise<UserDoc>}
+ * @throws {AppError} 400 CANNOT_ASSIGN_OWNER, 403, 404
+ */
+export async function updateMemberRole(actor, userId, role) {
+  if (role === 'owner')
+    throw badRequest('Ownership is transferred separately, not assigned like a role.', 'CANNOT_ASSIGN_OWNER')
+  assertNotSelf(actor, userId, 'change your own role')
+  assertCanAssign(actor, role)
+  // One atomic, role-scoped write: a member the actor can't manage is simply
+  // not matched, so there's no check-then-write race.
+  const user = await User.db.transaction(async (session) => {
+    const before = await User.findOneAndUpdate(
+      { _id: userId, orgId: actor.orgId, role: { $in: manageableRoles(actor) } },
+      { role },
+      { returnDocument: 'before', session },
+    ).select('name email role')
+    if (!before) return null
+    // Their old tokens name the old role: refused now, and what the lost power planted goes with it (audit N4-01).
+    await revoke(before._id, actor.orgId, { session, role })
+    const taken = await takeBackPower(actor.orgId, before._id, role, session)
+    await logAdmin(
+      {
+        orgId: actor.orgId,
+        userId: actor.id,
+        action: 'member_role_change',
+        entityType: 'member',
+        entityId: before._id,
+        message: `Changed the role of ${before.name} from ${before.role} to ${role}${describeTaken(taken)}`,
+      },
+      { session },
+    )
+    before.role = role
+    return before
+  })
+  if (!user) throw await memberMissOrForbidden(User, actor, userId)
+  noteRevoked(user._id, { role })
+  return user
+}
+
+// ---- Pipeline stages ----
+
+/**
+ * @param {string} userId
+ * @param {import('../schemas/org.js').ProfileUpdateInput} input
+ * @returns {Promise<UserDoc>}
+ * @throws {AppError} 404
+ */
+export async function updateProfile(userId, { name, avatarUrl }) {
+  const user = await User.findByIdAndUpdate(
+    userId,
+    { name, avatarUrl },
+    { returnDocument: 'after', runValidators: true },
+  )
+  if (!user) throw notFound('Account not found.')
+  return user
+}
+
+export { changePassword } from './credentialService.js'
+export { removeMember } from './memberRemovalService.js'
+export {
+  createEmailTemplate,
+  deleteEmailTemplate,
+  getPipelineStages,
+  listEmailTemplates,
+  updateEmailTemplate,
+  updatePipelineStages,
+} from './orgSettingsService.js'
+export { createTeam, deleteTeam, listTeams, updateOrgProfile, updateTeam } from './orgTeamsService.js'
