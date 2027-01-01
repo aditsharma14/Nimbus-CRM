@@ -7,7 +7,7 @@ import AiBrief from '../models/AiBrief.js'
 import AiJob from '../models/AiJob.js'
 import { notFound } from '../utils/http.js'
 import { present } from './aiBriefService.js'
-import { claimNext, GAVE_UP, newWorkerId, reapExpired, runJob } from './aiJobService.js'
+import { claimNext, ensureJobIndexes, GAVE_UP, newWorkerId, reapExpired, runJob } from './aiJobService.js'
 import { claimNextScore, maybeQueueScoreBatch, runScoreJob } from './leadScoreService.js'
 import { claimNextIndex, recoverIndexJobs, runIndexJob } from './ragIndexService.js'
 
@@ -42,6 +42,7 @@ export function startWorker({
       const beat = onBeat && setInterval(onBeat, pollMs)
       try {
         if (!recovered) {
+          await ensureJobIndexes()
           await recoverIndexJobs()
           recovered = true
         }
