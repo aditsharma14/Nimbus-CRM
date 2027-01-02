@@ -4,7 +4,10 @@
 export const frame = (event, data) => `event: ${event}\ndata: ${JSON.stringify(data)}\n\n`
 export const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 
-const STAGE = /\bwhich deals are in (?:the )?(.+?)(?: stage)?\s*\?*$/i
+// The same questions the fake model sends to list_deals: "which deals are in X", "show my deals in X", "Priya's deals".
+const STAGE =
+  /\b(?:which|what|list|show)(?: me)?(?: all)? (?:(my) |([\w-]+(?: [\w-]+)?)['’]s )?deals (?:are )?(?:in|at) (?:the )?([\w -]+?)(?: stage)?\s*[.!?]?$/i
+const LIST_MAX = 20
 const DEAL = /\btell me about (?:the )?deal (.+?)\s*[.?!]?$/i
 const ACTIVITIES = /\bactivities (?:on|for) (.+?)\s*[.?!]?$/i
 
@@ -20,30 +23,60 @@ export function dealFact(db, deal) {
   return `${deal.title} is a deal in the ${stage} stage.`
 }
 
+const reply = (steps, text, citations = []) => ({ steps, text, citations, proposal: null })
+
+/** The owner a person means: "me", a full name or the start of one; or the reason nobody was picked. */
+function ownerNamed(db, actor, said) {
+  if (said.toLowerCase() === 'my') return { id: actor.id }
+  const wanted = said.toLowerCase()
+  const full = db.users.filter((m) => m.name.toLowerCase() === wanted)
+  const found = full.length ? full : db.users.filter((m) => m.name.toLowerCase().startsWith(`${wanted} `))
+  if (found.length === 1) return { id: found[0]._id }
+  return {
+    reason: found.length
+      ? `More than one member is called "${said}". Ask for the full name.`
+      : `No member of your organization is called "${said}".`,
+  }
+}
+
+/** list_deals as the demo answers it: at most 20, highest value first, with the total. */
+function dealList(db, actor, stages, [, mine, who, said]) {
+  const wanted = said.trim().toLowerCase()
+  const stage = stages.find((s) => s.key.toLowerCase() === wanted || s.label.toLowerCase() === wanted)
+  const steps = ran('list_deals')
+  if (!stage) {
+    const names = stages.map((s) => s.label).join(', ')
+    return reply(steps, `There is no stage called "${said.trim()}". The stages are: ${names}.`)
+  }
+  const owner = mine || who ? ownerNamed(db, actor, mine ?? who) : null
+  if (owner?.reason) return reply(steps, owner.reason)
+  const all = db.deals
+    .filter((d) => d.stageKey === stage.key && (!owner || d.ownerId === owner.id))
+    .sort((a, b) => b.value - a.value)
+  if (!all.length) return reply(steps, `No deals are in ${stage.label}.`)
+  const shown = all.slice(0, LIST_MAX)
+  const list = shown.map((d, i) => `${d.title} (${money(d)}) [${i + 1}]`).join('; ')
+  const cut = all.length > shown.length ? ` Showing the ${shown.length} highest-value of ${all.length}.` : ''
+  return reply(
+    steps,
+    `${count(all.length, 'deal is', 'deals are')} in ${stage.label}: ${list}.${cut}`,
+    shown.map((d, i) => cite(d, i + 1)),
+  )
+}
+
 /** The plan for a suggested question, or null (then the answer comes from matching names). */
-export function intentPlan(db, question) {
+export function intentPlan(db, question, actor) {
   const stages = [...db.org.pipelineStages].sort((a, b) => a.order - b.order)
   const labelOf = (key) => stages.find((s) => s.key === key)?.label ?? key
   const dealNamed = (name) => db.deals.find((d) => d.title.toLowerCase().includes(name.toLowerCase()))
-  const reply = (steps, text, citations = []) => ({ steps, text, citations, proposal: null })
 
   if (/\bpipeline summary\b/i.test(question)) {
     const parts = stages.map((s) => `${s.label}: ${count(db.deals.filter((d) => d.stageKey === s.key).length, 'deal')}`)
     return reply(ran('pipeline_summary'), `Pipeline: ${parts.join('; ')}.`)
   }
 
-  const wanted = STAGE.exec(question)?.[1].trim().toLowerCase()
-  const stage = wanted && stages.find((s) => s.label.toLowerCase() === wanted || s.key === wanted)
-  if (stage) {
-    const found = db.deals.filter((d) => d.stageKey === stage.key)
-    const list = found.map((d, i) => `${d.title} (${money(d)}) [${i + 1}]`).join('; ')
-    const head = `${count(found.length, 'deal is', 'deals are')} in ${stage.label}`
-    return reply(
-      ran('search_records'),
-      found.length ? `${head}: ${list}.` : `No deals are in ${stage.label}.`,
-      found.map((d, i) => cite(d, i + 1)),
-    )
-  }
+  const listed = STAGE.exec(question)
+  if (listed) return dealList(db, actor, stages, listed)
 
   const about = DEAL.exec(question)
   const deal = about && dealNamed(about[1])

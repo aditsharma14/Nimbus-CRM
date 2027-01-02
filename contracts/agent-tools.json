@@ -1,0 +1,11 @@
+{
+  "search_records": ["query", "types?"],
+  "get_lead": ["ref"],
+  "get_deal": ["ref"],
+  "list_activities": ["ref"],
+  "pipeline_summary": [],
+  "list_deals": ["stage", "owner?"],
+  "create_note": ["ref", "text"],
+  "create_activity": ["ref", "title", "type?", "dueDate?"],
+  "move_deal_stage": ["ref", "stage"]
+}

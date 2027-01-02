@@ -6,7 +6,7 @@ import { missOrForbidden, scopeFor } from '../policies/ownership.js'
 import { toolArgs } from '../schemas/agent.js'
 import { badRequest, notFound } from '../utils/http.js'
 import * as activities from './activitiesService.js'
-import { getDeal, getLead, listActivities, pipelineSummary, searchRecords } from './agentReadTools.js'
+import { getDeal, getLead, listActivities, listDeals, pipelineSummary, searchRecords } from './agentReadTools.js'
 import { clip, MODELS, need, resolve, safeMessage } from './agentToolSupport.js'
 import * as deals from './dealsService.js'
 import { crud as notes } from './notesService.js'
@@ -68,6 +68,7 @@ const handlers = {
   get_deal: (actor, ctx, args) => getDeal(actor, ctx.refs, args),
   list_activities: (actor, ctx, args) => listActivities(actor, ctx.refs, args),
   pipeline_summary: (actor) => pipelineSummary(actor),
+  list_deals: (actor, ctx, args) => listDeals(actor, ctx.refs, args),
 
   async create_note(actor, ctx, args) {
     need(actor, 'write')

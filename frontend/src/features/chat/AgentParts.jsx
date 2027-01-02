@@ -17,6 +17,7 @@ const LABELS = {
   pipeline_summary: ['Reading the pipeline', 'Read the pipeline'],
   create_note: ['Preparing a note', 'Prepared a note'],
   create_activity: ['Preparing a task', 'Prepared a task'],
+  list_deals: ['Listing deals', 'Listed deals'],
   move_deal_stage: ['Preparing a stage change', 'Prepared a stage change'],
 }
 

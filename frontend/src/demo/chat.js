@@ -221,7 +221,7 @@ export function createDemoChat({
         answered: true,
         createdAt: at,
       })
-    const agentPlan = plan(actor, message) ?? intentPlan(db, message)
+    const agentPlan = plan(actor, message) ?? intentPlan(db, message, actor)
     const reply = agentPlan
       ? { answered: true, text: agentPlan.text, citations: agentPlan.citations ?? [] }
       : compose(message)

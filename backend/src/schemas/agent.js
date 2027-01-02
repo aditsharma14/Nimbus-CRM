@@ -13,6 +13,9 @@ export const toolArgs = /** @type {const} */ ({
   get_deal: z.object({ ref }).strict(),
   list_activities: z.object({ ref }).strict(),
   pipeline_summary: z.object({}).strict(),
+  list_deals: z
+    .object({ stage: z.string().trim().min(1).max(60), owner: z.string().trim().min(1).max(120).optional() })
+    .strict(),
   create_note: z.object({ ref, text: z.string().trim().min(1).max(2000) }).strict(),
   create_activity: z
     .object({

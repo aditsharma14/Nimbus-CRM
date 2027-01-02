@@ -239,6 +239,7 @@ def test_the_plan_step_sends_a_schema_with_one_variant_per_tool_and_the_exact_ar
         "get_deal",
         "list_activities",
         "pipeline_summary",
+        "list_deals",
         "create_note",
         "create_activity",
         "move_deal_stage",

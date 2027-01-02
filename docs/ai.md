@@ -390,22 +390,28 @@ Ask a question; the answer streams in, citing the records it rests on, or says i
   ([ADR 0033](adr/0033-real-ai-groq-with-an-ollama-fallback-and-local-hugging-face-models.md)).
 ## Agent
 
-With `AGENT_ENABLED` the chat can use tools: search records, get a lead or deal, list activities, the pipeline summary
-(read), and create a note, create an activity, move a deal's stage (write, as a confirm card). The AI service only plans
-(`POST /v1/agent/step`, stateless, prompt `agent/1`); Express runs the tools as the user and the loop within
+With `AGENT_ENABLED` the chat can use tools: search records, get a lead or deal, list activities, the pipeline summary,
+list the deals of one stage (read), and create a note, create an activity, move a deal's stage (write, as a confirm card). The AI service only plans
+(`POST /v1/agent/step`, stateless, prompt `agent/2`); Express runs the tools as the user and the loop within
 `AGENT_MAX_STEPS`, `AGENT_TOKEN_BUDGET` and `AGENT_TURN_TIMEOUT_MS`. A proposal lives `AGENT_ACTION_TTL_MS` (15 min). The fake provider
 scripts deterministic tool calls (pipeline summary, "move deal X to Y", "add note on X: text", "schedule a task for X:
-title", "show lead X", "activities for X"); anything else falls back to the retrieval chat. Decision and threats:
+title", "show lead X", "activities for X", "which deals are in X", "show my deals in X"); anything else falls back to the retrieval chat. Decision and threats:
 [ADR 0025](adr/0025-agent-plans-in-ai-executes-in-express-and-writes-need-a-confirm.md), [security.md](security.md#agent).
+
+`list_deals` takes a stage by name or key and optionally an owner ("me", a full name or a first name). It reads through
+the deals list service, returns the 20 highest-value deals and the total (from the board service when the list is cut
+short), and for an unknown stage the valid stage names. The model gets titles, values and statuses, never owners or ids.
+The tool list is shared by both services in [agent-tools.json](../contracts/agent-tools.json).
 
 ## Agent evals
 
-`npm run eval:agent` (fake) and `npm run eval:agent -- --provider ollama --model <name>` run the 29-case golden set
+`npm run eval:agent` (fake) and `npm run eval:agent -- --provider ollama --model <name>` run the 40-case golden set
 (`AI/evals/agent/golden.json`). **The fake provider's 100% proves the plumbing (planner, validation, prompt wiring,
 answer clean-up, the refusal path), not model quality.** On Ollama the plan step is constrained with `format` set to a
 JSON schema built from the tool argument models (`AI/app/agent/schema.py::plan_schema`: one variant per tool with its
 exact argument names, no write tools for a user who cannot write, answer only when the step is forced), instead of
-asking for JSON in the prompt. Before and after, same 29 cases, 2026-12-12:
+asking for JSON in the prompt. The numbers below are from the earlier 29 cases and prompt `agent/1`: no real model has
+been run on the 11 `list_deals` cases or on `agent/2`. Before and after, same 29 cases, 2026-12-12:
 
 | | bad output (of 29) | tool choice | arguments | groundedness | p50 / p95 |
 |---|---|---|---|---|---|

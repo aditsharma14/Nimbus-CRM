@@ -10,11 +10,13 @@ import { DEMO_ACCOUNTS } from './seed.js'
 
 let stages
 let deal
+let me
 
 beforeEach(async () => {
   server.use(...createDemoApi({ chatDelayMs: 0 }).handlers)
   const res = await api.post('/auth/login', { email: DEMO_ACCOUNTS.manager.email, password: 'x' })
   setAccessToken(res.data.data.accessToken)
+  me = res.data.data.user
   stages = (await api.get('/org/pipeline-stages')).data.data
   deal = (await api.get('/deals', { params: { status: 'open', sort: '-value', limit: 1 } })).data.data[0]
 })
@@ -50,10 +52,23 @@ describe('the suggested questions, in the demo', () => {
     const open = (await api.get('/deals', { params: { stageKey: 'negotiation', limit: 100 } })).data.data
     expect(stage.citations.map((c) => c.recordId).sort()).toEqual(open.map((d) => d._id).sort())
     expect(stage.text).toContain(`${open.length} deals are in Negotiation`)
+    expect(stage.steps).toEqual(['list_deals'])
     expect(about.citations[0].recordId).toBe(deal._id)
     expect(about.text).toContain(deal.title)
     expect(activities.text).toMatch(/activit(y|ies) on/)
     expect(activities.citations[0].recordId).toBe(deal._id)
+  })
+
+  it("lists one owner's deals, and gives the stage names for a stage that does not exist", async () => {
+    const mine = (
+      await api.get('/deals', { params: { stageKey: 'negotiation', ownerId: me._id ?? me.id, limit: 100 } })
+    ).data
+    const listed = await ask('Show my deals in Negotiation')
+    expect(listed.citations.map((c) => c.recordId).sort()).toEqual(mine.data.map((d) => d._id).sort())
+    const unknown = await ask('Which deals are in Discovery?')
+    expect(unknown.text).toContain('There is no stage called "Discovery". The stages are: ')
+    expect(unknown.text).toContain(stages.find((s) => s.key === 'negotiation').label)
+    expect(unknown.citations).toEqual([])
   })
 
   it('a deal found by name says its stage by name, never "undefined"', async () => {

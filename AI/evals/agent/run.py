@@ -17,6 +17,7 @@ from pathlib import Path
 from typing import Any
 
 from app.agent.models import WRITE_TOOLS, StepRequest
+from app.agent.prompt import PROMPT_VERSION
 from app.agent.service import AgentOutputError, step
 from app.config import Settings
 from app.providers import make_provider
@@ -114,7 +115,7 @@ def report(result: dict[str, Any], provider: Any) -> str:
     lines = [
         f"# Agent eval: {provider.name} {provider.model}, {date.today().isoformat()}",
         "",
-        f"{platform.platform()} | {s['cases']} cases | prompt agent/1 | temperature 0",
+        f"{platform.platform()} | {s['cases']} cases | prompt {PROMPT_VERSION} | temperature 0",
         "",
         "| metric | value |",
         "|---|---|",
