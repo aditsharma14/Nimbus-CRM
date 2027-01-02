@@ -4,7 +4,7 @@
 import { http } from 'msw'
 import { setupServer } from 'msw/node'
 
-import { page } from '../src/demo/envelope.js'
+import { ok, page } from '../src/demo/envelope.js'
 
 export { fail, ok, page } from '../src/demo/envelope.js'
 
@@ -46,3 +46,12 @@ export function recordList(path, rows = []) {
   )
   return seen
 }
+
+/**
+ * The dashboard's "today" reads, all empty: `server.use(...emptyDay())`. Deliberately not a default, so a test that
+ * forgets one of these requests fails instead of passing on an empty list.
+ */
+export const emptyDay = () => [
+  ...['activities', 'leads'].map((name) => http.get(`${API}/${name}`, () => page([]))),
+  http.get(`${API}/deals/quiet`, () => ok({ quietDays: 14, total: 0, truncated: false, deals: [] })),
+]

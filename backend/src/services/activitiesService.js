@@ -90,18 +90,23 @@ export async function create(actor, body, options) {
  */
 export async function update(actor, id, body, options = {}) {
   const oneSide = (body.startAt === undefined) !== (body.endAt === undefined)
-  if (!oneSide) return crud.update(actor, id, body, options)
-  return Activity.db.transaction(async (session) => {
-    const stored = await Activity.findOne({ _id: id, orgId: actor.orgId }, { startAt: 1, endAt: 1 })
-      .session(options.session ?? session)
+  if (!oneSide && body.status === undefined) return crud.update(actor, id, body, options)
+  // The stored record is read in the write's own transaction, so a save that lands in between conflicts.
+  const work = async (/** @type {import('mongoose').ClientSession} */ session) => {
+    const stored = await Activity.findOne({ _id: id, orgId: actor.orgId }, { startAt: 1, endAt: 1, status: 1 })
+      .session(session)
       .lean()
     const startAt = body.startAt === undefined ? stored?.startAt : body.startAt
     const endAt = body.endAt === undefined ? stored?.endAt : body.endAt
-    if (!endsAfterStart({ startAt, endAt })) {
+    if (oneSide && !endsAfterStart({ startAt, endAt })) {
       throw badRequest('endAt: must not be before startAt', 'VALIDATION_ERROR')
     }
-    return crud.update(actor, id, body, { session: options.session ?? session })
-  })
+    // Dated when it becomes done, cleared when reopened; saving a done activity as done again changes neither.
+    const changed = body.status !== undefined && body.status !== stored?.status
+    const dated = changed ? { ...body, completedAt: body.status === 'done' ? new Date() : null } : body
+    return crud.update(actor, id, dated, { session })
+  }
+  return options.session ? work(options.session) : Activity.db.transaction(work)
 }
 
 /**

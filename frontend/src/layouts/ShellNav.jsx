@@ -1,5 +1,4 @@
 // The shell's navigation: the link list, the breadcrumb titles and the links themselves (split out of AppLayout.jsx).
-import { ChevronsUpDown } from 'lucide-react'
 import { NavLink } from 'react-router-dom'
 
 import { useSession } from '../context/useSession.js'
@@ -24,19 +23,17 @@ export function NavLinks({ mode, collapsed, user, onNavigate }) {
 
   return (
     <>
-      {/* Organization display. There's one org per account today, so this is an honest label, not a fake
-          multi-workspace switcher: it links straight to org settings. */}
+      {/* The organisation's name, linking to its settings. One org per account, so it must not look like a switcher. */}
       {user?.org && (
         <NavLink
           to="/settings"
           onClick={onNavigate}
           className={cn(
-            'mx-3 mb-2 min-h-touch items-center justify-between rounded-md border border-border-strong px-3 py-2 text-sm md:min-h-0 hover:bg-text/[0.03]',
+            'mx-3 mb-3 min-h-touch items-center rounded-md px-3 py-1 text-xs text-muted hover:bg-text/5 md:min-h-8',
             inDrawer ? 'flex' : cn('hidden', !collapsed && 'lg:flex'),
           )}
         >
-          <span className="truncate font-medium">{user.org.name}</span>
-          <ChevronsUpDown size={14} strokeWidth={1.75} className="text-muted" />
+          <span className="truncate">{user.org.name}</span>
         </NavLink>
       )}
 
@@ -49,7 +46,7 @@ export function NavLinks({ mode, collapsed, user, onNavigate }) {
             aria-label={item.label}
             title={inDrawer ? undefined : item.label}
             onClick={onNavigate}
-            className={linkClass}
+            className={(state) => cn(linkClass(state), item === SETTINGS_ITEM && 'mt-auto')}
           >
             <item.icon size={18} strokeWidth={1.75} />
             <span className={labelClass}>{item.label}</span>

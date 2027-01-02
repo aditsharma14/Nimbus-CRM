@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest'
 
 import { makeUser } from '../../../tests/factories.js'
 import { renderWithProviders } from '../../../tests/render.jsx'
-import { API, ok, server } from '../../../tests/server.js'
+import { API, emptyDay, ok, server } from '../../../tests/server.js'
 import DashboardPage from './DashboardPage.jsx'
 
 const months = Array.from({ length: 12 }, (_, i) => ({
@@ -18,6 +18,7 @@ const months = Array.from({ length: 12 }, (_, i) => ({
 
 function serve() {
   server.use(
+    ...emptyDay(),
     http.get(`${API}/dashboard/overview`, () =>
       ok({ leadsByStatus: { new: 2 }, dealsByStage: [], openPipelineTotals: [], recentActivity: [] }),
     ),

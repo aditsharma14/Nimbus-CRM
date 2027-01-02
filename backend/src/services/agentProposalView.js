@@ -17,6 +17,6 @@ export function proposalDetails({ tool, args = {} }) {
       ...(args.dueDate ? [{ label: 'Due date', value: String(args.dueDate) }] : []),
     ]
   }
-  if (tool === 'move_deal_stage') return [{ label: 'Stage', value: String(args.stageKey ?? '') }]
+  if (tool === 'move_deal_stage') return [{ label: 'Stage', value: String(args.stageLabel ?? args.stageKey ?? '') }]
   return []
 }

@@ -6,14 +6,16 @@ import { Link, useParams } from 'react-router-dom'
 
 import { api } from '../../api/client.js'
 import { ErrorAlert } from '../../components/ErrorAlert.jsx'
+import { LedgerPage } from '../../components/LedgerPage.jsx'
 import { Badge } from '../../components/ui/Badge.jsx'
 import { EmptyState } from '../../components/ui/EmptyState.jsx'
 import { PageSkeleton } from '../../components/ui/Skeleton.jsx'
+import { telHref } from '../../lib/tel.js'
 import { formatDate } from '../../lib/utils.js'
 import { LeadBriefCard } from '../ai/LeadBriefCard.jsx'
 import { EmailLead } from './EmailLead.jsx'
 import { historyOf } from './history.js'
-import { ScoreChip, ScoreReasons } from './ScoreChip.jsx'
+import { ScoreReasons } from './ScoreChip.jsx'
 
 const STATUS_VARIANT = { qualified: 'success', converted: 'success', unqualified: 'danger', contacted: 'warning' }
 const ICON = { call: Phone, meeting: Users, task: CalendarClock, event: CalendarClock, note: MessageSquareText }
@@ -57,31 +59,26 @@ export default function LeadDetailPage() {
   const l = lead.data
   const history = historyOf(activities.data, notes.data)
   return (
-    <div>
+    <LedgerPage>
       <BackLink />
-      <header className="mb-6">
+      <header className="mb-4">
         <div className="flex flex-wrap items-center gap-3">
-          <h1 className="min-w-0 break-words font-serif text-lg font-semibold">{l.name}</h1>
+          <h1 className="min-w-0 break-words text-xl font-semibold">{l.name}</h1>
           <Badge variant={STATUS_VARIANT[l.status]}>{l.status}</Badge>
-          <ScoreChip prediction={l.prediction} />
         </div>
-        <p className="mt-1 break-words text-sm text-muted">
-          {[l.companyId?.name, l.email, l.phone, l.source && `from ${l.source}`, `score ${l.score ?? 0}`]
-            .filter(Boolean)
-            .join(' · ')}
-        </p>
-        <EmailLead lead={l} />
+        <ContactLine lead={l} />
       </header>
 
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
-        <div>
-          <ScoreReasons prediction={l.prediction} />
+      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+        <div className="flex flex-col gap-4">
           {/* key: a different lead starts with no brief on screen */}
-          <LeadBriefCard key={id} leadId={id} history={history} />
+          <LeadBriefCard key={id} leadId={id} history={history} historyReady={activities.isSuccess} phone={l.phone} />
+          <EmailLead lead={l} />
+          <ScoreReasons prediction={l.prediction} />
         </div>
 
         <section aria-labelledby="history-heading">
-          <h2 id="history-heading" className="mb-3 font-serif text-lg font-semibold">
+          <h2 id="history-heading" className="mb-2 text-sm font-semibold">
             History
           </h2>
           <ErrorAlert error={activities.error ?? notes.error} />
@@ -99,13 +96,16 @@ export default function LeadDetailPage() {
                     key={item.id}
                     id={`history-${item.id}`}
                     tabIndex={-1}
-                    className="scroll-mt-24 rounded-md border border-border p-3 transition-colors duration-700"
+                    className="scroll-mt-24 rounded-md border border-border bg-card p-3 transition-colors duration-700"
                   >
                     <div className="flex flex-wrap items-center gap-2 text-sm">
                       <Icon size={15} strokeWidth={1.75} aria-hidden="true" className="text-muted" />
                       <span className="font-medium">{item.title}</span>
                       {item.status === 'open' && <Badge variant="warning">open</Badge>}
-                      <span className="ml-auto text-xs text-muted">{formatDate(item.date)}</span>
+                      <span className="ml-auto text-xs text-muted">
+                        {item.kind === 'task' && item.status === 'open' ? 'Due ' : ''}
+                        {formatDate(item.date)}
+                      </span>
                     </div>
                     {item.text && <p className="mt-1 whitespace-pre-line text-sm">{item.text}</p>}
                   </li>
@@ -115,7 +115,29 @@ export default function LeadDetailPage() {
           )}
         </section>
       </div>
-    </div>
+    </LedgerPage>
+  )
+}
+
+const CONTACT_LINK = 'inline-flex min-h-touch items-center font-medium text-primary hover:underline md:min-h-0'
+
+/** Company, then the ways to reach them (tap to call, tap to write), then where they came from. */
+function ContactLine({ lead }) {
+  return (
+    <p className="mt-1 flex flex-wrap items-center gap-x-4 break-all text-sm text-muted">
+      {lead.companyId?.name && <span>{lead.companyId.name}</span>}
+      {lead.phone && (
+        <a href={telHref(lead.phone)} className={CONTACT_LINK}>
+          {lead.phone}
+        </a>
+      )}
+      {lead.email && (
+        <a href={`mailto:${lead.email}`} className={CONTACT_LINK}>
+          {lead.email}
+        </a>
+      )}
+      {lead.source && <span>from {lead.source}</span>}
+    </p>
   )
 }
 

@@ -4,6 +4,7 @@ import { Router } from 'express'
 
 import { actorOf, auth } from '../middleware/auth.js'
 import { param, requirePermission, validate, validatedQuery } from '../middleware/guards.js'
+import { idempotent } from '../middleware/idempotency.js'
 import { activityCreate, activityListQuery, activityUpdate } from '../schemas/activities.js'
 import { idParam } from '../schemas/common.js'
 import * as activitiesService from '../services/activitiesService.js'
@@ -35,6 +36,7 @@ router.post(
   '/',
   requirePermission('crm', 'write'),
   validate({ body: activityCreate }),
+  idempotent(),
   asyncHandler(async (req, res) => apiResponse(res, await activitiesService.create(actorOf(req), req.body), null, 201)),
 )
 

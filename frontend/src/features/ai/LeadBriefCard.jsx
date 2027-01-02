@@ -10,6 +10,7 @@ import { requestBrief } from '../../api/mutations.js'
 import { Button } from '../../components/ui/Button.jsx'
 import { useAppConfig } from '../../hooks.js'
 import { apiErrorMessage, cn, formatDate } from '../../lib/utils.js'
+import { NextStep } from './NextStep.jsx'
 
 const RETRYABLE = new Set(['AI_UNAVAILABLE', 'AI_BAD_OUTPUT'])
 const HIGHLIGHT = ['ring-2', 'ring-accent', 'bg-accent-50']
@@ -64,7 +65,7 @@ function showSource(id) {
   setTimeout(() => el.classList.remove(...HIGHLIGHT), 2000)
 }
 
-export function LeadBriefCard({ leadId, history = [] }) {
+export function LeadBriefCard({ leadId, history = [], historyReady = false, phone }) {
   const { aiEnabled } = useAppConfig()
   const [copied, setCopied] = useState(false)
   const [lastRefresh, setLastRefresh] = useState(false)
@@ -104,12 +105,9 @@ export function LeadBriefCard({ leadId, history = [] }) {
   }
 
   return (
-    <section
-      aria-labelledby="brief-heading"
-      className="self-start rounded-lg border border-border bg-surface p-4 shadow-soft"
-    >
+    <section aria-labelledby="brief-heading" className="rounded-lg border border-border bg-card p-4">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <h2 id="brief-heading" className="flex items-center gap-2 font-serif text-lg font-semibold">
+        <h2 id="brief-heading" className="flex items-center gap-2 text-md font-semibold">
           <Sparkles size={18} strokeWidth={1.75} className="text-accent" aria-hidden="true" />
           AI brief
         </h2>
@@ -149,12 +147,16 @@ export function LeadBriefCard({ leadId, history = [] }) {
             <Citations citations={brief.citations} labelOf={labelOf} />
           </div>
 
-          <div>
-            <h3 className="mb-1 text-xs font-semibold uppercase tracking-wide text-muted">Next step</h3>
-            <p>
-              {brief.nextAction.action} <span className="text-muted">by {formatDate(brief.nextAction.dueDate)}</span>
-            </p>
-          </div>
+          {/* key: a regenerated step starts with nothing pressed, and with a key of its own */}
+          <NextStep
+            key={`${brief.nextAction.action} ${brief.nextAction.dueDate}`}
+            leadId={leadId}
+            nextAction={brief.nextAction}
+            citations={brief.citations}
+            history={history}
+            historyReady={historyReady}
+            phone={phone}
+          />
 
           <div>
             <div className="mb-1 flex items-center justify-between">
@@ -192,7 +194,7 @@ function Citations({ citations, labelOf }) {
           key={id}
           type="button"
           onClick={() => showSource(id)}
-          className="rounded-full border border-border px-2 py-0.5 hover:bg-text/5"
+          className="inline-flex min-h-touch items-center rounded-full border border-border px-2 py-0.5 text-left hover:bg-text/5 md:min-h-0"
         >
           {labelOf(id)}
         </button>

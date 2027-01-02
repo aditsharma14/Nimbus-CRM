@@ -1,6 +1,6 @@
 // The chat page: a streamed answer with citations, Stop, retry, refusals, rate-limit waits, saved threads (open, page,
 // delete with a confirm), feedback, copy, and the keyboard. Streams are served by MSW through the real fetch reader.
-import { screen, waitFor, within } from '@testing-library/react'
+import { act, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -15,11 +15,18 @@ const LEAD = 'a'.repeat(24)
 const GONE = 'b'.repeat(24)
 const CITE = { n: 1, recordType: 'lead', recordId: LEAD, title: 'Lead Acme lead' }
 
+/** What the empty page's suggested questions are made from. */
+const suggestionReads = () => [
+  http.get(`${API}/org/pipeline-stages`, () => ok([{ key: 'negotiation', label: 'Negotiation', order: 1 }])),
+  http.get(`${API}/deals`, () => ok([{ _id: LEAD, title: 'Big order' }])),
+]
+
 /** Serves the page's reads (config, threads) and records each chat POST body. */
 function serve({ aiEnabled = true, threads = [], meta = { limit: 20, hasMore: false, nextCursor: null }, chat } = {}) {
   const bodies = []
   server.use(
     http.get(`${API}/config`, () => ok({ emailEnabled: false, aiEnabled })),
+    ...suggestionReads(),
     http.get(`${API}/ai/chat/threads`, () => HttpResponse.json({ success: true, data: threads, error: null, meta })),
     http.post(`${API}/ai/chat`, async ({ request }) => {
       bodies.push(await request.json())
@@ -128,6 +135,41 @@ describe('ChatPage', () => {
     release()
     await waitFor(() => expect(live).toHaveTextContent('Part one. Part two.'))
     expect(screen.getByRole('article', { name: 'Assistant answer' })).not.toHaveAttribute('aria-live')
+  })
+
+  it('offers questions on an empty chat, and one click asks it', async () => {
+    const bodies = serve()
+    const user = renderChat()
+    await screen.findByRole('button', { name: 'Tell me about the deal Big order' })
+    await user.click(screen.getByRole('button', { name: 'Which deals are in negotiation?' }))
+    await waitFor(() => expect(bodies).toEqual([{ message: 'Which deals are in negotiation?' }]))
+    expect(screen.queryByRole('button', { name: 'Give me a pipeline summary' })).toBeNull()
+  })
+
+  it('says what it is doing while it waits, and says so when the server is slow', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    let release
+    const gate = new Promise((resolve) => (release = resolve))
+    serve({
+      chat: () =>
+        streamOf(
+          [
+            frame('thread', { threadId: 't1' }),
+            frame('step', { id: 's1', name: 'search_records', status: 'running' }),
+            frame('done', { messageId: 'm-1', answered: true }),
+          ],
+          { holdAfter: 2, gate },
+        ),
+    })
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
+    renderWithProviders(<ChatPage />, { session: makeUser('member'), route: '/chat' })
+    await ask(user)
+    const reply = await screen.findByRole('article', { name: 'Assistant answer' })
+    expect(await within(reply).findByText('Searching your records…')).toBeInTheDocument()
+    expect(within(reply).queryByText(/slower than usual/)).toBeNull()
+    await act(() => vi.advanceTimersByTimeAsync(9000))
+    expect(within(reply).getByText(/slower than usual.*press Stop/)).toBeInTheDocument()
+    release()
   })
 
   it('Enter sends; Shift+Enter adds a line and sends nothing', async () => {
@@ -265,6 +307,7 @@ describe('ChatPage', () => {
   it('leaving the page aborts the read', async () => {
     let aborted = false
     server.use(
+      ...suggestionReads(),
       http.get(`${API}/config`, () => ok({ emailEnabled: false, aiEnabled: true })),
       http.get(`${API}/ai/chat/threads`, () =>
         HttpResponse.json({
@@ -332,6 +375,7 @@ describe('threads', () => {
   it('pages the list: Show more follows the cursor', async () => {
     const cursors = []
     server.use(
+      ...suggestionReads(),
       http.get(`${API}/config`, () => ok({ emailEnabled: false, aiEnabled: true })),
       http.get(`${API}/ai/chat/threads`, ({ request }) => {
         const cursor = new URL(request.url).searchParams.get('cursor')

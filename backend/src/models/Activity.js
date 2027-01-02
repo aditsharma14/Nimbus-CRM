@@ -31,9 +31,16 @@ const activitySchema = new Schema(
     allDay: { type: Boolean, default: false },
 
     status: { type: String, enum: ['open', 'done'], default: 'open' },
+    // When it was marked done; editing a done activity leaves it. Server-set only (activitiesService and the hook below).
+    completedAt: { type: Date },
   },
   { timestamps: true },
 )
+
+// Creates and the toggle; a PATCH is a query update, dated by activitiesService.update.
+activitySchema.pre('save', function () {
+  if (this.isNew || this.isModified('status')) this.completedAt = this.status === 'done' ? new Date() : undefined
+})
 
 activitySchema.index({ orgId: 1, assigneeId: 1, dueDate: 1 })
 // The calendar's order, _id last, so a page is read in order and no two pages share or miss a record (NX-17).

@@ -1,44 +1,54 @@
 // What the agent did in one answer: a chip per tool step, and a card per proposed change. A card is the only way a
 // change happens: nothing is written until the person presses Confirm, and the server checks it again at that moment.
-import { Check, CircleAlert, Loader2, Search, X } from 'lucide-react'
+import { Check, CircleAlert, Loader2, X } from 'lucide-react'
 import { useState } from 'react'
 
 import { Badge } from '../../components/ui/Badge.jsx'
 import { Button } from '../../components/ui/Button.jsx'
-import { apiErrorMessage } from '../../lib/utils.js'
+import { apiErrorMessage, cn } from '../../lib/utils.js'
 import { confirmAction, rejectAction } from './agentApi.js'
 
+// Per tool: [while it runs, once it has].
 const LABELS = {
-  search_records: 'Searched your records',
-  get_lead: 'Read a lead',
-  get_deal: 'Read a deal',
-  list_activities: 'Listed activities',
-  pipeline_summary: 'Read the pipeline',
-  create_note: 'Prepared a note',
-  create_activity: 'Prepared a task',
-  move_deal_stage: 'Prepared a stage change',
+  search_records: ['Searching your records', 'Searched your records'],
+  get_lead: ['Reading a lead', 'Read a lead'],
+  get_deal: ['Reading a deal', 'Read a deal'],
+  list_activities: ['Listing activities', 'Listed activities'],
+  pipeline_summary: ['Reading the pipeline', 'Read the pipeline'],
+  create_note: ['Preparing a note', 'Prepared a note'],
+  create_activity: ['Preparing a task', 'Prepared a task'],
+  list_deals: ['Listing deals', 'Listed deals'],
+  move_deal_stage: ['Preparing a stage change', 'Prepared a stage change'],
+}
+
+function Step({ step }) {
+  const running = step.status === 'running'
+  const failed = step.ok === false || step.status === 'error'
+  const [doing, did] = LABELS[step.name] ?? [step.name, step.name]
+  const Icon = running ? Loader2 : failed ? CircleAlert : Check
+  return (
+    <li className={cn('flex items-start gap-1.5 text-xs', failed ? 'text-danger' : 'text-muted')}>
+      <Icon
+        size={13}
+        strokeWidth={2}
+        aria-hidden="true"
+        className={cn('mt-0.5 shrink-0', running && 'motion-safe:animate-spin')}
+      />
+      <span>
+        {running ? `${doing}…` : did}
+        {failed && <span className="sr-only"> (failed)</span>}
+        {failed && step.message && <span className="block">{step.message}</span>}
+      </span>
+    </li>
+  )
 }
 
 export function AgentSteps({ steps }) {
   if (!steps?.length) return null
   return (
-    <ul aria-label="Steps" className="mb-2 flex flex-wrap gap-1.5">
+    <ul aria-label="Steps" className="mb-2 space-y-1 border-l-2 border-border pl-2">
       {steps.map((s) => (
-        <li
-          key={s.id ?? s.name}
-          title={s.message}
-          className="inline-flex items-center gap-1 rounded-full border border-border px-2 py-0.5 text-xs text-muted"
-        >
-          {s.status === 'running' ? (
-            <Loader2 size={12} className="motion-safe:animate-spin" aria-hidden="true" />
-          ) : s.ok === false || s.status === 'error' ? (
-            <CircleAlert size={12} aria-hidden="true" />
-          ) : (
-            <Search size={12} aria-hidden="true" />
-          )}
-          {LABELS[s.name] ?? s.name}
-          {(s.ok === false || s.status === 'error') && <span className="sr-only"> (failed)</span>}
-        </li>
+        <Step key={s.id ?? s.name} step={s} />
       ))}
     </ul>
   )
@@ -50,6 +60,7 @@ const STATE_TEXT = {
   expired: ['warning', 'Expired'],
   failed: ['danger', 'Not applied'],
   confirming: ['default', 'Applying'],
+  handled: ['default', 'Already answered'],
 }
 
 function ProposalCard({ proposal, onChange }) {
@@ -65,10 +76,11 @@ function ProposalCard({ proposal, onChange }) {
       const status = err?.response?.status
       const code = err?.response?.data?.error?.code
       if (code === 'ACTION_EXPIRED') onChange(proposal.id, { state: 'expired' })
-      else if (code === 'ACTION_NOT_PENDING') onChange(proposal.id, { state: 'done' })
+      else if (code === 'ACTION_NOT_PENDING') onChange(proposal.id, { state: 'handled' })
       else {
         setProblem(apiErrorMessage(err))
-        if (status === 403 || status === 404) onChange(proposal.id, { state: 'failed' })
+        // Closed by the server: refused for good, so the buttons go.
+        if (status === 403 || status === 404 || code === 'STAGE_CHANGED') onChange(proposal.id, { state: 'failed' })
       }
     } finally {
       setBusy(false)
@@ -76,7 +88,15 @@ function ProposalCard({ proposal, onChange }) {
   }
   const [variant, label] = STATE_TEXT[proposal.state] ?? []
   return (
-    <li className="rounded-md border border-border-strong bg-card px-3 py-2">
+    <li
+      className={cn(
+        'rounded-md border bg-card px-3 py-2',
+        proposal.state === 'pending' ? 'border-2 border-warning' : 'border-border',
+      )}
+    >
+      {proposal.state === 'pending' && (
+        <p className="text-xs font-semibold text-warning">Needs your OK. Nothing has changed yet.</p>
+      )}
       <p className="text-sm font-medium">{proposal.summary}</p>
       {/* Every field the write will use, in full: a long note is scrolled, never cut (audit R1-01). */}
       {proposal.details?.length > 0 && (

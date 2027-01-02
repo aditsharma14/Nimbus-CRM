@@ -119,3 +119,46 @@
     transition-duration: 0.01ms !important;
   }
 }
+
+/*
+ * "Ledger", the design direction under review, scoped to the dashboard until it is approved: warm paper neutrals, ink
+ * text, hairline rules, tighter corners, one sans with aligned digits. Colour means something: teal acts, red is late,
+ * amber is due today. On approval these values move into :root and .dark, and this block goes.
+ */
+.ledger {
+  --c-background: 249 248 245;
+  --c-surface: 255 255 255;
+  --c-card: 255 255 255;
+  --c-text: 28 26 23;
+  --c-muted: 87 83 75;
+  --c-border: 230 226 217;
+  --c-border-strong: 125 119 106;
+  --c-primary: 13 104 96;
+  --c-primary-50: 234 244 241;
+  --c-danger: 180 35 24;
+  --c-warning: 146 72 6;
+
+  --radius-md: 0.375rem;
+  --radius-lg: 0.5rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.dark .ledger {
+  --c-background: 19 18 15;
+  --c-surface: 27 26 22;
+  --c-card: 29 28 24;
+  --c-text: 241 238 231;
+  --c-muted: 170 164 151;
+  --c-border: 51 49 42;
+  --c-border-strong: 125 119 106;
+  --c-primary: 45 190 170;
+  --c-primary-fg: 19 18 15;
+  --c-primary-50: 24 49 44;
+  --c-danger: 248 128 113;
+  --c-warning: 240 180 70;
+}
+
+/* One family: the serif headings of the old look go. */
+.ledger .font-serif {
+  font-family: inherit;
+}

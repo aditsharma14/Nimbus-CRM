@@ -10,6 +10,7 @@ export function historyOf(activities = [], notes = []) {
       text: a.description ?? '',
       date: a.dueDate ?? a.startAt ?? a.createdAt,
       status: a.status,
+      assigneeId: a.assigneeId,
     })),
     ...notes.map((n) => ({ id: n._id, kind: 'note', title: 'Note', text: n.body, date: n.createdAt })),
   ].sort((a, b) => Date.parse(b.date) - Date.parse(a.date))

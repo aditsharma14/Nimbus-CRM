@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest'
 
 import { makeUser, ORG } from '../../tests/factories.js'
 import { renderWithProviders } from '../../tests/render.jsx'
-import { API, ok, server } from '../../tests/server.js'
+import { API, emptyDay, ok, server } from '../../tests/server.js'
 import { useSession } from '../context/useSession.js'
 import DashboardPage from './dashboard/DashboardPage.jsx'
 import SettingsPage from './settings/SettingsPage.jsx'
@@ -20,6 +20,7 @@ const inr = makeUser('owner', { org: { ...ORG, currency: 'INR' } })
 
 function serveDashboard() {
   server.use(
+    ...emptyDay(),
     http.get(`${API}/dashboard/overview`, () =>
       ok({
         leadsByStatus: { new: 2 },
@@ -65,6 +66,7 @@ describe('Dashboard totals use the org currency', () => {
 
   it('USD when the session has no currency (an API from before the field)', async () => {
     server.use(
+      ...emptyDay(),
       http.get(`${API}/dashboard/overview`, () =>
         ok({
           leadsByStatus: {},
@@ -83,6 +85,7 @@ describe('Dashboard totals use the org currency', () => {
 describe('Dashboard with deals in several currencies', () => {
   function serveMixed() {
     server.use(
+      ...emptyDay(),
       http.get(`${API}/dashboard/overview`, () =>
         ok({
           leadsByStatus: {},

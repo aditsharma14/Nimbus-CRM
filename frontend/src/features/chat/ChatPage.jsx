@@ -5,6 +5,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { Menu } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 
+import { LedgerPage } from '../../components/LedgerPage.jsx'
 import { Button } from '../../components/ui/Button.jsx'
 import { ConfirmDialog } from '../../components/ui/Dialog.jsx'
 import { Drawer } from '../../components/ui/Drawer.jsx'
@@ -16,6 +17,7 @@ import { apiErrorMessage } from '../../lib/utils.js'
 import { loadThread, refreshThreads, useDeleteThread, useThreads } from './chatApi.js'
 import { Composer } from './Composer.jsx'
 import { MessageView } from './MessageView.jsx'
+import { Suggestions } from './Suggestions.jsx'
 import { ThreadList } from './ThreadList.jsx'
 import { useChat } from './useChat.js'
 
@@ -94,10 +96,15 @@ export default function ChatPage() {
   )
 
   return (
-    <>
+    <LedgerPage fill>
       <PageHeader
         title="Chat"
-        description="Ask a question; answers come from your own records, with sources."
+        // Dropped on a very short window (a phone keyboard open), where the conversation needs the room.
+        description={
+          <span className="[@media(max-height:36rem)]:hidden">
+            Ask a question; answers come from your own records, with sources.
+          </span>
+        }
         actions={
           <Button variant="secondary" className="md:hidden" onClick={() => setDrawer(true)}>
             <Menu size={16} strokeWidth={1.75} aria-hidden="true" />
@@ -105,7 +112,7 @@ export default function ChatPage() {
           </Button>
         }
       />
-      <div className="flex h-[calc(100dvh-18rem)] min-h-[20rem] md:h-[calc(100dvh-12rem)] gap-4">
+      <div className="flex min-h-[12rem] flex-1 gap-4">
         <aside className="hidden w-64 shrink-0 flex-col md:flex">{list}</aside>
         <section aria-label="Conversation" className="flex min-w-0 flex-1 flex-col">
           <div
@@ -121,11 +128,13 @@ export default function ChatPage() {
               </p>
             )}
             {chat.messages.length === 0 && !openError && (
-              <EmptyState
-                title="Ask about your CRM"
-                description="For example: which deals are closing this month, or what did we last discuss with Acme?"
-                className="m-auto"
-              />
+              <div className="m-auto flex flex-col items-center gap-3">
+                <EmptyState
+                  title="Ask about your CRM"
+                  description="Try one of these. Any change waits for your confirmation."
+                />
+                <Suggestions onAsk={chat.send} />
+              </div>
             )}
             {chat.messages.map((m, i) => (
               <MessageView
@@ -146,7 +155,7 @@ export default function ChatPage() {
         </section>
       </div>
 
-      <Drawer open={drawer} onOpenChange={setDrawer} title="Conversations" side="left" className="p-4">
+      <Drawer open={drawer} onOpenChange={setDrawer} title="Conversations" side="left" className="ledger p-4 text-text">
         {list}
       </Drawer>
 
@@ -165,6 +174,6 @@ export default function ChatPage() {
         description={`"${toDelete?.title ?? ''}" and its answers will be permanently removed.`}
         confirmLabel="Delete"
       />
-    </>
+    </LedgerPage>
   )
 }

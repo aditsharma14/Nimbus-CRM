@@ -6,13 +6,13 @@ import { env } from '../config/index.js'
 import { Contact, Lead } from '../models/CRM.js'
 import Deal from '../models/Deal.js'
 import RagIndexJob, { RAG_TYPES } from '../models/RagIndexJob.js'
+import { deferIndex, INDEX_BATCH } from './ragDeferredService.js'
 import { enqueueIndex, MODELS } from './ragIndexService.js'
 
 /** @typedef {import('../models/RagIndexJob.js').RagType} RagType */
 /** @typedef {import('./aiBriefService.js').Log} Log */
 
-/** Records per bulk write when a change touches many (a company rename). */
-export const INDEX_BATCH = 500
+export { INDEX_BATCH }
 
 /**
  * `enqueueIndex` for many records, in bulk writes of INDEX_BATCH, inside the caller's transaction.
@@ -23,7 +23,7 @@ export const INDEX_BATCH = 500
  * @returns {Promise<void>}
  */
 export async function enqueueIndexMany(orgId, recordType, ids, { session } = {}) {
-  if (!env.aiEnabled) return
+  if (!env.aiEnabled) return deferIndex(orgId, recordType, ids, { session })
   for (let at = 0; at < ids.length; at += INDEX_BATCH) {
     await RagIndexJob.bulkWrite(
       ids.slice(at, at + INDEX_BATCH).map((recordId) => ({
@@ -52,7 +52,7 @@ export async function enqueueIndexMany(orgId, recordType, ids, { session } = {})
  * @returns {Promise<void>}
  */
 export async function reindexCompanyDependents(orgId, before, after, session) {
-  if (!env.aiEnabled || !before) return // a create has no dependents yet
+  if (!before) return // a create has no dependents yet
   if (after && after.name === before.name) return
   for (const [type, Model] of /** @type {[RagType, import('mongoose').Model<any>][]} */ ([
     ['lead', Lead],

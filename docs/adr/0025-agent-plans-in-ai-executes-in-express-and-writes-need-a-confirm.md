@@ -30,6 +30,8 @@ says the AI service never touches MongoDB, and tenancy and ownership ([ADR 0001]
   (`backend/src/services/agentToolsService.js::executeAction`) as the confirming user, so permission, ownership, audit
   entry, outbox event and index job are the ones any write has. The route carries an Idempotency-Key. A role or owner
   change since the proposal is simply a 403/404 from that service, and the action is marked failed, not retried.
+  A stage move also keeps the stage's name and what it closes, which is what the card shows: a stage since renamed,
+  removed or re-purposed is a 409 `STAGE_CHANGED` and nothing moves (`backend/src/services/agentToolsService.js::assertStageAsShown`).
 - **Bounded.** `AGENT_MAX_STEPS` (5), `AGENT_TOKEN_BUDGET` (12 000) and `AGENT_TURN_TIMEOUT_MS` (60 s): past one the
   next step is sent with `mustAnswer` and the turn ends with a plain answer, never an error. Every step is reserved
   against the AI limits first (`backend/src/services/agentService.js::reserveStep`: 150 per user and 500 per org per hour).
@@ -67,3 +69,5 @@ does not prove. A tool call that matches no tool is the model's problem, not a s
 - `backend/tests/agent.test.js::"the step cap ends with a plain answer built from what was found, never an error"`
 - `AI/tests/test_agent.py::"test_results_are_data_in_a_tagged_block_with_angle_brackets_neutralised"`
 - `AI/tests/test_agent.py::"test_text_inside_a_result_never_changes_what_it_does"`
+- `backend/tests/agent-confirm-stage.test.js::"is the display name, for a custom stage too, and confirming moves the deal there"`
+- `backend/tests/agent-list-deals.test.js::"never returns another organisation's deals, nor counts them"`

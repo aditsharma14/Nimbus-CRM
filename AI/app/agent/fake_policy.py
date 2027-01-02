@@ -18,6 +18,12 @@ TASK = re.compile(
     re.I,
 )
 SHOW = re.compile(r"\b(?:show|open|get|tell me about) (?:the )?(?P<kind>lead|deal) (?P<name>.+?)\s*[.!?]?$", re.I)
+LIST = re.compile(
+    r"\b(?:which|what|list|show)(?: me)?(?: all)? (?:(?P<mine>my) |(?P<who>[\w-]+(?: [\w-]+)?)['’]s )?deals"
+    r" (?:are )?(?:in|at) (?:the )?(?P<stage>[\w-]+(?: [\w-]+){0,7}?)(?: stage)?\s*[.!?]?$",
+    re.I,
+)
+PER_STAGE = re.compile(r"\bdeals\b.*\b(?:each|per|by) stage\b", re.I)
 ACTIVITIES = re.compile(r"\b(?:activities|tasks) (?:for|on) (?P<name>.+?)\s*[.!?]?$", re.I)
 
 
@@ -49,6 +55,23 @@ def _refs(observations: Any) -> list[tuple[int, str]]:
     return out
 
 
+def _deal_list(result: dict[str, Any]) -> str:
+    if result.get("found") is False:
+        stages = result.get("stages")
+        names = f" The stages are: {', '.join(map(str, stages))}." if isinstance(stages, list) else ""
+        return f"{result.get('reason', 'I found nothing.')}{names}"
+    deals = [d for d in result.get("deals", []) if isinstance(d, dict)]
+    stage = result.get("stage", "that stage")
+    if not deals:
+        return f"No deals are in {stage}."
+    total = result.get("total", len(deals))
+    listed = "; ".join(f"{d.get('title')} ({d.get('currency')} {d.get('value')}) [{d.get('ref')}]" for d in deals)
+    cut = f" Showing the {len(deals)} highest-value of {total}." if result.get("truncated") else ""
+    if result.get("mixedCurrencies"):
+        cut = f" {result.get('note', 'The list mixes currencies.')}"
+    return f"{total} {'deal is' if total == 1 else 'deals are'} in {stage}: {listed}.{cut}"
+
+
 def plan(request: StepRequest) -> dict[str, Any]:
     q = request.question.strip()
     done = request.observations
@@ -62,8 +85,14 @@ def plan(request: StepRequest) -> dict[str, Any]:
         return {"answer": f"I ran out of steps. This is what I found: {listed}."}
 
     if last is None:
-        if re.search(r"\bpipeline\b", q, re.I) and re.search(r"\b(summary|summari[sz]e|overview|status)\b", q, re.I):
+        pipeline = re.search(r"\bpipeline\b", q, re.I)
+        summary = pipeline and re.search(r"\b(summary|summari[sz]e|overview|status)\b", q, re.I)
+        if summary or PER_STAGE.search(q):
             return _call("pipeline_summary", {})
+        m = LIST.search(q)
+        if m:
+            owner = "me" if m["mine"] else m["who"]
+            return _call("list_deals", {"stage": m["stage"].strip(), **({"owner": owner} if owner else {})})
         m = MOVE.search(q)
         if m and request.can_write:
             return _call("search_records", {"query": m["name"].strip(), "types": ["deal"]})
@@ -112,6 +141,9 @@ def plan(request: StepRequest) -> dict[str, Any]:
         stages = last.result.get("stages", []) if isinstance(last.result, dict) else []
         parts = [f"{s.get('name', s.get('key'))}: {s.get('count', 0)} deals" for s in stages if isinstance(s, dict)]
         return {"answer": "Pipeline: " + ("; ".join(parts) if parts else "no deals yet") + "."}
+
+    if last.tool == "list_deals" and isinstance(last.result, dict):
+        return {"answer": _deal_list(last.result)}
 
     refs = _refs(last.result)
     first = refs[0] if refs else None

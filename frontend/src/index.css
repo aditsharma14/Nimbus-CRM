@@ -19,3 +19,24 @@
     outline-offset: 2px;
   }
 }
+
+/* A page marked data-fill-screen (the chat) gets what the window has left, whatever sits above it (header, demo or
+   guest banner), so its own list scrolls and the page does not. No heights are added up by hand. */
+#root:has([data-fill-screen]) {
+  display: flex;
+  height: 100dvh;
+  flex-direction: column;
+}
+#root:has([data-fill-screen]) :is(.app-shell, .app-column, main) {
+  min-height: 0;
+}
+#root:has([data-fill-screen]) .app-shell {
+  flex: 1;
+}
+#root:has([data-fill-screen]) .app-sidebar {
+  height: auto;
+}
+#root:has([data-fill-screen]) main {
+  display: flex;
+  flex-direction: column;
+}

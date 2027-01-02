@@ -78,6 +78,9 @@ dealSchema.index({ orgId: 1, ownerId: 1 })
 dealSchema.index({ orgId: 1, stageKey: 1, createdAt: -1, _id: -1 })
 dealSchema.index({ orgId: 1, ownerId: 1, stageKey: 1, createdAt: -1, _id: -1 })
 dealSchema.index({ orgId: 1, closedAt: 1 })
+// GET /deals/quiet's candidates: open deals not edited since a date, oldest first, for the org or one owner.
+dealSchema.index({ orgId: 1, status: 1, updatedAt: 1 })
+dealSchema.index({ orgId: 1, ownerId: 1, status: 1, updatedAt: 1 })
 
 dealSchema.plugin(searchable, { nameField: 'title' })
 

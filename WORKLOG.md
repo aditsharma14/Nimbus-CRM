@@ -174,7 +174,7 @@ root in the base compose file.
 
 ---
 
-## 2026-12-27 � The last round: sign-up timing, three CRM findings, the first weekly mutation run
+## 2026-12-27 · The last round: sign-up timing, three CRM findings, the first weekly mutation run
 
 **Goal:** make the four sign-up cases alike in time (ADR 0044), fix CRM-1, CRM-2 and CRM-7 test first, run the weekly workflow once and read every file.
 
@@ -186,7 +186,7 @@ root in the base compose file.
 
 ---
 
-## 2026-12-27 � The relay claim's cost, four webhook and index files into the mutation matrix, two doc items
+## 2026-12-27 · The relay claim's cost, four webhook and index files into the mutation matrix, two doc items
 
 **Goal:** `claimNext` ran one query per due delivery and started over on every claim (about 0.5 s at 500 held, 3 s at 2,000); cover the webhook and index claim files with mutation floors; note the sign-up floor under 40 parallel sign-ups; fix four file names.
 
@@ -314,3 +314,117 @@ webhooks at once, at most two per organisation; a stopping import worker ends af
 were rewritten to the new behaviour (`rag-index`, `rag-claim-details`, `rag-claim-dead-worker`).
 
 **Next:** on an existing database `node scripts/sync-indexes.js --apply` (the webhook claim index changed).
+
+---
+
+## 2027-01-02 - UI redesign, step 1 and 2: audit and a trial direction on the dashboard
+
+**Goal:** make the frontend distinctive and faster for a sales rep; show one direction on the dashboard and wait for approval.
+
+**Changed (not committed):** "Needs you today" on the dashboard (overdue and due work, new leads with Call/Email, deals not
+updated for 14 days, next 7 days) from existing endpoints; team overview below it; colors scoped to `.ledger` in `tokens.css`.
+Default empty handlers for activities, leads and deals in `frontend/tests/server.js`. Screenshots in `design-review/` (untracked).
+
+**Verified:** frontend tests 1319 passed, e2e 72 passed (before a final layout touch), demo e2e 8 passed, lint, typecheck,
+format, docs check, bundle budget. Backend and AI not touched, their suites not run. Linux visual baselines not run.
+
+**Next:** owner approves the direction; then roll out, move the tokens to `:root`, update docs/frontend.md and the baselines.
+
+---
+
+## 2027-01-02 - UI redesign, step 3a: the lead page
+
+**Goal:** roll the approved direction to the lead page (brief first, one win chance, no "score 0", clickable next step, tap-to-call).
+
+**Changed (not committed):** lead page in the new look; `NextStep` finishes the open task or saves the step as one; the fake brief
+(AI and demo) no longer calls a future or open item the latest update; prompt `lead-brief/3` (not evaluated on a real model).
+Dashboard tests now opt in to empty activities, leads and deals (`emptyDay()`), not a shared default.
+
+**Verified:** frontend 1328 passed, e2e 72 passed, demo e2e 8 passed, AI 326 passed (1 skipped), ruff, lint, typecheck, format,
+docs and size checks, bundle budget. Backend unchanged, its suite not run. Linux visual baselines not run.
+
+**Next:** owner review of the lead page; choose how "going quiet" reads notes and activities; then header and sidebar.
+
+## 2027-01-02 · Quiet deals from real activity, overdue and today split, header and sidebar
+
+**Goal:** the review changes after the lead page: "going quiet" from notes and completed activities, safer "Mark done" and
+"Add as task", and the shell in the Ledger look. Not committed.
+
+**Changed**
+- `GET /deals/quiet` (ADR 0048): three reads, org and read-policy scoped, two new Deal indexes (existing databases:
+  `node scripts/sync-indexes.js --apply`). Demo API and contract match.
+- Dashboard: separate Overdue and Due today sections with Done buttons.
+- `POST /activities` takes an Idempotency-Key; "Mark done" sets the status (no toggle) and refuses an ambiguous task name.
+- Header and sidebar: Ledger colours (also drawer, menus, search), no switcher-like organisation box, Settings at the bottom,
+  the page named once, the shortcut hint matches the platform.
+- A script to run the lead-brief eval on prompt v2 and v3 (committed later as `AI/evals/compare_prompts.py`).
+
+**Verified:** backend full run 2538 passed, 2 failed, 2 skipped: one was this change's own contract-test setup (fixed), one
+an intermittent AI-job claim before its index was built (untouched code); both files pass on rerun, the full suite was not
+run again. Frontend 1344 passed; AI 326 passed, 1 skipped; e2e 72, demo e2e 8; lint, typecheck, format, docs, budget ok.
+size:check ok (a helper moved to `frontend/src/demo/canonicalJson.js` keeps `handlers.js` at its ratchet).
+
+**Next:** review of the header and sidebar; run the v2/v3 eval on Groq (no key on this machine) and update docs/ai.md; then
+chat, tasks and phone lists, pipeline, calendar.
+
+## 2027-01-02 · Fixes from the shell review, and Chat
+
+**Goal:** six review items before Chat, then Chat. On branch `ui/day-sheet`, not pushed or merged.
+
+**Changed**
+- Worker: job indexes are built before the first claim (the claim's `hint` failed on a new database).
+- Quiet deals date a finished task by the new `Activity.completedAt`, not `updatedAt` (ADR 0048; existing databases:
+  `node scripts/backfill-activity-completed-at.js --apply`). The section names its rule and says when the list is cut short.
+- Eval: a 21st case (only recent item is a future task) with a check; `python -m evals.compare_prompts` runs two prompts.
+- Chat: suggested questions (answered by the demo), what each step is doing, a slow-server notice, clearer errors and
+  confirm cards; a change answered elsewhere says so instead of "Done". Demo fix: a deal's stage was "undefined".
+- Tests' fake mail servers no longer do reverse DNS lookups (24 s on this machine).
+
+**Verified:** full backend suite twice, both 2544 passed, 2 failed, 2 skipped: the same two `mail-limits` tests, the
+reverse lookup. After the fix the five mail-server test files pass (72); the full suite was not run a third time.
+Frontend 1353 passed, e2e 72, demo e2e 8, lint, format, size, budget (initial JS 126.7 of 130.5 kB) ok; AI 332 passed.
+
+**Next:** review Chat; run `compare_prompts groq` with a key; tasks and phone lists, pipeline, calendar.
+
+## 2027-01-02 · Chat review follow-ups: list_deals, completion dates, stage names, deploy rehearsal
+
+**Goal:** close the gaps found in the Chat review before tasks and phone lists.
+
+**Changed:**
+
+- Agent tool `list_deals` (a stage by name or key, optional owner; 20 at most with the total; valid names for an unknown
+  stage), through the deals list and board services; prompt `agent/2`; `contracts/agent-tools.json`; 11 eval cases; demo.
+- The confirm card shows the stage's name; a stage renamed, removed or re-purposed before the confirm is a 409
+  `STAGE_CHANGED`.
+- Tests that `completedAt` is server-set on every path and survives edits.
+- Ledger pages' background now reaches the bottom of the window.
+- [docs/deploy.md](docs/deploy.md): the order for this release.
+
+**Verified:** full backend suite twice in a row, both 2578 passed, 2 skipped, 0 failed. Frontend 1355, AI 334 (1
+skipped), e2e 73, demo e2e 8, lint, types, format, docs, size, budget (initial JS 126.7 of 130.5 kB) ok. Deploy steps
+rehearsed on a copy of a database made by `main` (base compose file, not the production overlay).
+
+**Not proven:** a real model choosing `list_deals` (fake provider only).
+
+**Next:** review; tasks and phone lists, pipeline, calendar.
+
+## 2027-01-02 · Open items closed before the merge
+
+**Goal:** close the last findings on `ui/day-sheet` and prepare it for `main`.
+
+**Changed:**
+
+- A record deleted or edited while `AI_ENABLED=false` now reaches the search index once AI is on (deletes are always
+  queued, writes are noted in `ragdeferreds`). Existing databases: `sync-indexes.js --apply`; deletions an older version
+  missed need an index rebuild ([known issues](docs/known-issues.md)).
+- `list_deals` never ranks one currency against another: every row carries its currency and a mixed list says so.
+- The chat fills the window without scrolling the page, also with a keyboard open.
+- One `any` from the currency change removed (`any:check` failed on it); two mis-encoded bytes in this file repaired.
+
+**Verified:** each fix has a test that failed first. The AI-off case was also run on a real Qdrant container. Upgrade
+rehearsed on a copy of the MongoDB and Qdrant volumes made by `main`; an empty database passes the smoke check. Backend
+182 files, 2585 passed, 2 skipped; frontend 1356; AI 334 passed, 1 skipped; e2e 75; demo e2e 9; lint, types, format,
+docs, size, `any`, build, bundle (initial JS 126.7 of 130.5 kB) ok. The first backend run had 6 timing failures while
+another project's mutation run loaded the machine; those files passed alone and the second full run was clean.
+
+**Not proven:** a real model on `list_deals` or the new brief prompt; the keyboard on a real iPhone.

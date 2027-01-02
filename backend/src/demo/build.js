@@ -202,7 +202,7 @@ export function buildOrgData({ spec, orgId, users, now, counts }) {
       createdAt: created,
       updatedAt: created,
     }
-  })
+  }).map((a) => (a.status === 'done' ? { ...a, completedAt: a.createdAt } : a))
 
   const notes = Array.from({ length: counts.notes }, () => {
     const target = pick(r, targets)

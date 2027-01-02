@@ -195,7 +195,7 @@ answers every repeat with the stored answer (S2.2, #60).
 
 | Endpoint | A repeat without a key would |
 |---|---|
-| `POST /leads`, `POST /deals` | create a second record |
+| `POST /leads`, `POST /deals`, `POST /activities` | create a second record |
 | `POST /leads/:id/convert` | answer 400 `ALREADY_CONVERTED` instead of the deal the first call made |
 | `PATCH /deals/:id/move-stage` | write a second audit entry (and, into won/lost, a second notification) |
 | `POST /ai/leads/:id/brief` | count against the AI limits again, and may queue a second job if the first is done |

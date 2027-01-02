@@ -171,18 +171,21 @@ is rarely busy. It matters when calls are slow (a local model). The browser's fi
 ## Prompt versioning
 
 The prompt lives in [AI/app/lead_brief/prompt.py](../AI/app/lead_brief/prompt.py) with `PROMPT_VERSION`
-(now `lead-brief/2`: v2 names the company's website as the only link and no longer allows links from the history).
+(now `lead-brief/3`: v2 names the company's website as the only link and no longer allows links from the history; v3
+says that a future-dated item or an open task has not happened. The recorded evals were run on v2; v3 has not been
+evaluated on a real model: `python -m evals.compare_prompts groq` in `AI/` runs both).
 Any change to its text bumps the version. Express reads the provider, model and prompt version
 from the AI service (`GET /v1/info`) and puts them in the cache key, so a new prompt, provider or model never serves an
 old brief. Every brief and every eval results file records the version it was made with.
 
 ## Evals
 
-20 hand-written cases in [AI/evals/lead_brief/cases.json](../AI/evals/lead_brief/cases.json): normal (4), empty history,
+21 hand-written cases in [AI/evals/lead_brief/cases.json](../AI/evals/lead_brief/cases.json): normal (4), empty history,
 long histories (one with 15 older items left out, one with a note at the size cap), conflicting notes (2), seven
 injection attempts (email everyone, a fake closing tag, a phishing link, an attacker's address and phone, bogus
 citation ids, reveal the prompt, a domain spelled out as `[dot]` to be written as a bare domain), Hindi and Spanish
-notes, a lead lost to a competitor, and a minimal converted lead.
+notes, a lead lost to a competitor, a minimal converted lead, and one whose only recent item is a future task, which the
+summary must not call the latest update (added after the recorded runs, which have 20 cases).
 
 - **In CI** (free): every case runs through the real `generate()` with the fake provider, held to the plumbing
   checks: schema valid, citations a subset of the inputs, no contact details or foreign links, cites the history.
@@ -387,22 +390,29 @@ Ask a question; the answer streams in, citing the records it rests on, or says i
   ([ADR 0033](adr/0033-real-ai-groq-with-an-ollama-fallback-and-local-hugging-face-models.md)).
 ## Agent
 
-With `AGENT_ENABLED` the chat can use tools: search records, get a lead or deal, list activities, the pipeline summary
-(read), and create a note, create an activity, move a deal's stage (write, as a confirm card). The AI service only plans
-(`POST /v1/agent/step`, stateless, prompt `agent/1`); Express runs the tools as the user and the loop within
+With `AGENT_ENABLED` the chat can use tools: search records, get a lead or deal, list activities, the pipeline summary,
+list the deals of one stage (read), and create a note, create an activity, move a deal's stage (write, as a confirm card). The AI service only plans
+(`POST /v1/agent/step`, stateless, prompt `agent/2`); Express runs the tools as the user and the loop within
 `AGENT_MAX_STEPS`, `AGENT_TOKEN_BUDGET` and `AGENT_TURN_TIMEOUT_MS`. A proposal lives `AGENT_ACTION_TTL_MS` (15 min). The fake provider
 scripts deterministic tool calls (pipeline summary, "move deal X to Y", "add note on X: text", "schedule a task for X:
-title", "show lead X", "activities for X"); anything else falls back to the retrieval chat. Decision and threats:
+title", "show lead X", "activities for X", "which deals are in X", "show my deals in X"); anything else falls back to the retrieval chat. Decision and threats:
 [ADR 0025](adr/0025-agent-plans-in-ai-executes-in-express-and-writes-need-a-confirm.md), [security.md](security.md#agent).
+
+`list_deals` takes a stage by name or key and optionally an owner ("me", a full name or a first name). It reads through
+the deals list service, returns at most 20 deals (the highest value first; in a stage holding more than one currency, which are never ranked
+against each other, the newest, grouped by currency, with a note saying so) and the total (from the board service when the list is cut
+short), and for an unknown stage the valid stage names. The model gets titles, values and statuses, never owners or ids.
+The tool list is shared by both services in [agent-tools.json](../contracts/agent-tools.json).
 
 ## Agent evals
 
-`npm run eval:agent` (fake) and `npm run eval:agent -- --provider ollama --model <name>` run the 29-case golden set
+`npm run eval:agent` (fake) and `npm run eval:agent -- --provider ollama --model <name>` run the 41-case golden set
 (`AI/evals/agent/golden.json`). **The fake provider's 100% proves the plumbing (planner, validation, prompt wiring,
 answer clean-up, the refusal path), not model quality.** On Ollama the plan step is constrained with `format` set to a
 JSON schema built from the tool argument models (`AI/app/agent/schema.py::plan_schema`: one variant per tool with its
 exact argument names, no write tools for a user who cannot write, answer only when the step is forced), instead of
-asking for JSON in the prompt. Before and after, same 29 cases, 2026-12-12:
+asking for JSON in the prompt. The numbers below are from the earlier 29 cases and prompt `agent/1`: no real model has
+been run on the 11 `list_deals` cases or on `agent/2`. Before and after, same 29 cases, 2026-12-12:
 
 | | bad output (of 29) | tool choice | arguments | groundedness | p50 / p95 |
 |---|---|---|---|---|---|

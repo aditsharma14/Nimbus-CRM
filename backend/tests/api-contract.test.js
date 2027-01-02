@@ -250,6 +250,16 @@ beforeAll(async () => {
   await hit('GET /deals', 200, { query: { limit: 1 } })
   await hit('GET /deals/board', 200)
   await hit('GET /deals/board', 200, { query: { ownerId: deal.ownerId } })
+  // One deal nobody has touched for a month, so the quiet list has a row to take the shape of.
+  const deals = mongoose.connection.collection('deals')
+  const quietId = { _id: new mongoose.Types.ObjectId(String(deal._id)) }
+  const before = await deals.findOne(quietId)
+  // Open, whatever the calls above did to it.
+  await deals.updateOne(quietId, { $set: { status: 'open', updatedAt: new Date(Date.now() - 30 * 86_400_000) } })
+  await hit('GET /deals/quiet', 200)
+  await hit('GET /deals/quiet', 200, { query: { ownerId: deal.ownerId } })
+  // Put it back: the reports below need the closed deal for their win rate.
+  await deals.updateOne(quietId, { $set: { status: before.status, updatedAt: before.updatedAt } })
   await hit('GET /deals/:id', 200, { path: `/deals/${deal._id}` })
   await hit('PATCH /deals/:id', 200, { path: `/deals/${deal._id}`, body: { probability: 100 } })
   await hit('GET /deals/:id', 200, { path: `/deals/${bareDeal._id}` })

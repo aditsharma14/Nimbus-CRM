@@ -74,6 +74,7 @@
         },
         "allDay": "boolean",
         "status": "string",
+        "completedAt?": "date",
         "createdAt": "date",
         "updatedAt": "date",
         "__v": "number",
@@ -117,6 +118,7 @@
       "priority?": "string",
       "allDay": "boolean",
       "status": "string",
+      "completedAt?": "date",
       "createdAt": "date",
       "updatedAt": "date",
       "__v": "number"
@@ -511,6 +513,27 @@
     "error": "null",
     "meta": "null"
   },
+  "GET /deals/quiet": {
+    "success": "boolean",
+    "data": {
+      "quietDays": "number",
+      "total": "number",
+      "truncated": "boolean",
+      "deals": [
+        {
+          "_id": "id",
+          "title": "string",
+          "value": "number",
+          "currency": "string",
+          "stageKey": "string",
+          "ownerId": "id",
+          "lastActivityAt": "date"
+        }
+      ]
+    },
+    "error": "null",
+    "meta": "null"
+  },
   "GET /imports/:id": {
     "success": "boolean",
     "data": {
@@ -867,6 +890,7 @@
       "priority": "string",
       "allDay": "boolean",
       "status": "string",
+      "completedAt?": "date",
       "createdAt": "date",
       "updatedAt": "date",
       "__v": "number"
@@ -892,6 +916,7 @@
       "priority": "string",
       "allDay": "boolean",
       "status": "string",
+      "completedAt?": "date",
       "createdAt": "date",
       "updatedAt": "date",
       "__v": "number"
@@ -1098,6 +1123,7 @@
       "priority?": "string",
       "allDay": "boolean",
       "status": "string",
+      "completedAt?": "date",
       "_id": "id",
       "createdAt": "date",
       "updatedAt": "date",

@@ -115,6 +115,35 @@ dump; it comes from your password manager.
 
 ## 7. Updating, rolling back
 
+### The release that adds "going quiet" (completion dates and three indexes)
+
+Run in this order. The old `api` and `worker` must be stopped before the backfill: anything they mark done afterwards
+gets no completion date.
+
+```bash
+# 0. Take a backup first (section 6).
+git fetch && git checkout <commit> && $C build                  # the old containers keep serving
+$C stop api worker                                              # downtime starts
+$C run --rm --no-deps api node scripts/sync-indexes.js          # dry run: two on deals, one on ragdeferreds
+$C run --rm --no-deps api node scripts/sync-indexes.js --apply
+$C run --rm --no-deps api node scripts/backfill-activity-completed-at.js          # dry run: how many
+$C run --rm --no-deps api node scripts/backfill-activity-completed-at.js --apply  # safe to run again
+$C up -d --wait && node scripts/smoke.mjs http://127.0.0.1:8080  # downtime ends
+```
+
+The backfill dates each older done activity from its last save, the best there is: one edited since it was finished
+looks newer than it is. Rolling back needs no data change. The old code ignores `completedAt`, so after deploying again
+run the backfill again; an activity the old code reopened and finished again keeps its earlier date.
+
+If this database ever ran with `AI_ENABLED=false`, records deleted during that time are still in the search index.
+Remove the `qdrant-data` volume and run `node scripts/reindex-search.js --apply` ([known issues](known-issues.md)).
+
+These steps were rehearsed on 2027-01-02 on a copy of the MongoDB and Qdrant volumes written by the previous `main`,
+with `docker-compose.yml` alone; the production overlay was not part of the rehearsal. A start on an empty database
+passed the smoke check with no script run first.
+
+### Any release
+
 ```bash
 git fetch && git checkout <commit> && $C up -d --build --wait && node scripts/smoke.mjs http://127.0.0.1:8080
 git checkout <previous commit> && $C up -d --build --wait      # rollback: images rebuild from that commit

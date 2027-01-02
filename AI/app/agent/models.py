@@ -9,7 +9,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_valida
 from pydantic.alias_generators import to_camel
 
 MAX_CALLS_PER_STEP = 3
-READ_TOOLS = ("search_records", "get_lead", "get_deal", "list_activities", "pipeline_summary")
+READ_TOOLS = ("search_records", "get_lead", "get_deal", "list_activities", "pipeline_summary", "list_deals")
 WRITE_TOOLS = ("create_note", "create_activity", "move_deal_stage")
 RecordType = Literal["lead", "deal", "contact", "company"]
 
@@ -65,6 +65,11 @@ class NoArgs(Args):
     pass
 
 
+class ListDeals(Args):
+    stage: str = Field(min_length=1, max_length=60)
+    owner: str | None = Field(default=None, min_length=1, max_length=120)
+
+
 class CreateNote(Args):
     ref: int = Field(ge=1, le=10_000)
     text: str = Field(min_length=1, max_length=2000)
@@ -88,6 +93,7 @@ TOOLS: dict[str, type[Args]] = {
     "get_deal": RefOnly,
     "list_activities": RefOnly,
     "pipeline_summary": NoArgs,
+    "list_deals": ListDeals,
     "create_note": CreateNote,
     "create_activity": CreateActivity,
     "move_deal_stage": MoveDealStage,

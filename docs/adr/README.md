@@ -58,3 +58,4 @@ table below ([checker](../../scripts/ci/check-doc-links.mjs)). The system as a w
 | [0045](0045-an-invite-confirms-an-address-only-when-it-was-mailed-there.md) | An invite confirms an address only when the link was mailed to it (closing round, CRM-3) | Security |
 | [0046](0046-the-search-index-guards-versions-in-qdrant-not-in-a-process-lock.md) | The search index guards versions in Qdrant, not in a process lock (closing round, CRM-8) | Data |
 | [0047](0047-mail-and-upload-limits.md) | Every mail and every waiting upload has a limit (NX-06, NX-16) | Security |
+| [0048](0048-going-quiet-is-read-from-notes-and-completed-activities.md) | "Going quiet" is worked out when read, from notes and completed activities | Data |

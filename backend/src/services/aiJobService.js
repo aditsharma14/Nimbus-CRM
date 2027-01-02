@@ -33,6 +33,13 @@ class LostLease extends Error {}
 export const newWorkerId = () => `${hostname()}:${process.pid}:${randomUUID().slice(0, 8)}`
 
 /**
+ * Builds the job indexes that are missing. The claim names one (`hint`), so on a new database it fails until that index
+ * exists; autoIndex builds it in the background, and a worker must not claim before it is there.
+ * @returns {Promise<void>}
+ */
+export const ensureJobIndexes = () => AiJob.createIndexes()
+
+/**
  * Takes the oldest job that is queued, or running on a lease that ran out (its worker died), and holds it for
  * `leaseMs`. One findOneAndUpdate: two workers can never both get the same job.
  * @param {string} workerId
@@ -226,6 +233,7 @@ export function runJob(job, options) {
  */
 export async function drain({ workerId = newWorkerId(), leaseMs = env.aiJobLeaseMs, log }) {
   let ran = 0
+  await ensureJobIndexes()
   for (;;) {
     await reapExpired()
     const job = await claimNext(workerId, { leaseMs })

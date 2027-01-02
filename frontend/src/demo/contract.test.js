@@ -131,6 +131,8 @@ beforeAll(async () => {
   await call('GET /deals', { params: { limit: 1 } })
   await call('GET /deals/board')
   await call('GET /deals/board', { params: { ownerId: manager.user.id } })
+  await call('GET /deals/quiet')
+  await call('GET /deals/quiet', { params: { ownerId: manager.user.id } })
   await call('GET /deals/:id', { path: `/deals/${id('deal', 11)}` })
   await call('GET /deals/:id', { path: `/deals/${bareDeal._id}` })
   await call('PATCH /deals/:id', { path: `/deals/${id('deal', 11)}`, body: { probability: 100 } })

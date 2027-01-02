@@ -50,12 +50,16 @@ another organization's notes to the model, and from there to a user.
 
 - The index is derived data: losing it is repaired by the reindex script. A failed job is retried with a growing wait, at most five minutes, until it
   succeeds; only finished jobs expire (`backend/tests/rag-retry.test.js::"a delete still arrives once the service is back"`).
-  Jobs are queued only while `AI_ENABLED` is true ([known-issues](../known-issues.md)).
+  With `AI_ENABLED` off a deletion is still queued, any other write is noted (`backend/src/services/ragDeferredService.js::deferIndex`,
+  in the write's transaction) and the worker takes nothing; once it is on, the notes become jobs
+  (`backend/src/services/ragDeferredService.js::promoteDeferred`).
 - A tombstone stays in the index (one small point per deleted record); nothing expires it.
 - A new searchable resource needs an `indexAs` option on its CRUD factory and an entry in `loadRecordDoc`.
 
 ## Proof
 
+- `backend/tests/rag-ai-off.test.js::"a lead and a note deleted while AI was off are gone from the index afterwards"`
+- `backend/tests/rag-ai-off.test.js::"a lead and a note edited while AI was off are indexed as they are now"`
 - `AI/tests/test_rag.py::"test_a_search_never_returns_another_orgs_chunks"`
 - `AI/tests/test_rag.py::"test_a_search_without_an_org_is_refused"`
 - `AI/tests/test_rag.py::"test_search_has_no_way_to_omit_the_org"`

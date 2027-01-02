@@ -3,6 +3,7 @@
 // publishes no metrics port). Serves nothing but /metrics.
 import { createServer } from 'node:http'
 
+import { env } from '../config/index.js'
 import AiJob from '../models/AiJob.js'
 import OutboxEvent from '../models/OutboxEvent.js'
 import RagIndexJob from '../models/RagIndexJob.js'
@@ -38,7 +39,8 @@ async function readQueues() {
     .sort({ createdAt: 1 })
     .select('createdAt')
     .lean()
-  ragOldestDeleteAge.set(owed ? (Date.now() - new Date(owed.createdAt).getTime()) / 1000 : 0)
+  // With AI off nothing searches the index and the delete waits by design: not a stuck queue.
+  ragOldestDeleteAge.set(owed && env.aiEnabled ? (Date.now() - new Date(owed.createdAt).getTime()) / 1000 : 0)
   const [unrelayed, oldestEvent, queued, dead] = await Promise.all([
     OutboxEvent.countDocuments({ relayed: false }),
     OutboxEvent.findOne({ relayed: false }).sort({ createdAt: 1 }).select('createdAt').lean(),

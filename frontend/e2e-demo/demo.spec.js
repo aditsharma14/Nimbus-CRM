@@ -117,3 +117,25 @@ test('a signed-out visitor to the root URL gets the login page with the demo but
   await expect(page.getByRole('button', { name: 'Try as Sales Manager' })).toBeVisible()
   await expect(page.getByText('Missing access token.')).toHaveCount(0)
 })
+
+test('under the demo banner the chat page still does not scroll, and its message box stays in view', async ({
+  page,
+}) => {
+  await page.goto('login')
+  await page.getByRole('button', { name: 'Try as Member' }).click()
+  await expect(page).toHaveURL(/\/Nimbus-CRM\/?$/)
+  await page.getByRole('navigation').first().getByRole('link', { name: 'Chat' }).click()
+  const box = page.getByRole('textbox', { name: 'Message' })
+  for (const [width, height] of [
+    [1280, 800],
+    [360, 780],
+    [360, 450], // a phone with its keyboard open
+  ]) {
+    await page.setViewportSize({ width, height })
+    await box.focus()
+    await expect
+      .poll(() => page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight), `${width}x${height}`)
+      .toBe(0)
+    await expect(box).toBeInViewport({ ratio: 1 })
+  }
+})

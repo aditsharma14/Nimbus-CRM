@@ -253,7 +253,7 @@ def test_the_prompt_names_the_company_website_as_the_only_allowed_link() -> None
     message = build_user_message(LeadBriefRequest.model_validate(with_website("<sahyadri.co.in>")))
     assert "website: &lt;sahyadri.co.in&gt;" in message
     assert "company's website" in SYSTEM and "history" in SYSTEM
-    assert PROMPT_VERSION == "lead-brief/2"
+    assert PROMPT_VERSION == "lead-brief/3"
 
 
 # A bare domain (no scheme, no www.) is a link too: what an injected note asks for when a scheme would be caught.
