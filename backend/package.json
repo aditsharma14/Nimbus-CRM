@@ -28,7 +28,7 @@
     "@opentelemetry/instrumentation-http": "^0.302.0",
     "@opentelemetry/instrumentation-mongodb": "^0.79.1",
     "@opentelemetry/instrumentation-undici": "^0.36.1",
-    "@opentelemetry/resources": "^2.12.1",
+    "@opentelemetry/resources": "^3.2.0",
     "@opentelemetry/sdk-trace-base": "^2.12.1",
     "@opentelemetry/sdk-trace-node": "^2.12.1",
     "@prometheus-io/client": "^0.16.1",
