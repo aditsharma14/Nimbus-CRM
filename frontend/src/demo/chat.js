@@ -24,7 +24,7 @@ export function threadTitle(message) {
 
 const label = { lead: 'Lead', deal: 'Deal', contact: 'Contact', company: 'Company' }
 // What the real API shows on the card (backend agentProposalView.js): the stage a deal would move to.
-const actionDetails = (a) => [{ label: 'Stage', value: a.stageKey }]
+const actionDetails = (a) => [{ label: 'Stage', value: a.stage.label }]
 
 /**
  * @param {{ db: any, now: () => Date, newId: () => string, errors: { badRequest: Function, notFound: Function }, delayMs?: number }} options
@@ -94,7 +94,7 @@ export function createDemoChat({
     ]?.some((r) => r._id === c.recordId) ?? false
 
   // ---- the agent: one scripted move ("move deal <title> to <stage>") that becomes a confirm card, like the API's
-  /** actionId -> { _id, userId, tool, summary, dealId, stageKey, state, expiresAt, result? } */
+  /** actionId -> { _id, userId, tool, summary, dealId, stage, state, expiresAt, result? } */
   const actions = new Map()
   const MOVE = /\bmove (?:the )?deal (.+?) to ([\w -]+?)\s*[.!?]?$/i
 
@@ -130,7 +130,7 @@ export function createDemoChat({
       tool: 'move_deal_stage',
       summary: `Move deal "${deal.title}" to ${stage.label}`,
       dealId: deal._id,
-      stageKey: stage.key,
+      stage,
       state: 'pending',
       expiresAt: new Date(now().getTime() + 15 * 60_000).toISOString(),
     }
@@ -171,7 +171,7 @@ export function createDemoChat({
     const a = pendingAction(actor, id)
     a.state = 'confirming'
     try {
-      const deal = dealOps.move(actor, a.dealId, a.stageKey)
+      const deal = dealOps.move(actor, a.dealId, a.stage.key)
       a.state = 'done'
       a.result = { recordType: 'deal', recordId: deal._id }
     } catch (err) {

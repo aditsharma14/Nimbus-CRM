@@ -149,6 +149,16 @@ describe('a proposed change', () => {
     expect(screen.getByText('Already answered')).toBeInTheDocument()
   })
 
+  it('a stage renamed or removed before the confirm: the reason is shown and the buttons go', async () => {
+    const message = 'The stage "Won" is now called "Signed", so the deal was not moved. Ask again.'
+    server.use(http.post(`${API}/ai/agent/actions/a1/confirm`, () => fail(409, 'STAGE_CHANGED', message)))
+    const onChange = vi.fn()
+    render(<Proposals proposals={[card()]} onChange={onChange} />)
+    await userEvent.click(screen.getByRole('button', { name: 'Confirm' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent(message)
+    expect(onChange).toHaveBeenCalledWith('a1', { state: 'failed' })
+  })
+
   it('a card that is no longer pending has no buttons, only its state', () => {
     render(
       <Proposals proposals={[card({ state: 'done' }), card({ id: 'a2', state: 'expired' })]} onChange={() => {}} />,

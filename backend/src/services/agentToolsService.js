@@ -4,7 +4,7 @@
 import AgentAction from '../models/AgentAction.js'
 import { missOrForbidden, scopeFor } from '../policies/ownership.js'
 import { toolArgs } from '../schemas/agent.js'
-import { badRequest, notFound } from '../utils/http.js'
+import { badRequest, conflict, notFound } from '../utils/http.js'
 import * as activities from './activitiesService.js'
 import { getDeal, getLead, listActivities, listDeals, pipelineSummary, searchRecords } from './agentReadTools.js'
 import { clip, MODELS, need, resolve, safeMessage } from './agentToolSupport.js'
@@ -128,7 +128,8 @@ const handlers = {
       actor,
       {
         tool: 'move_deal_stage',
-        args: { dealId: target.id, stageKey: stage.key },
+        // The name and effect as the card will show them: the confirm refuses if either has changed since.
+        args: { dealId: target.id, stageKey: stage.key, stageLabel: stage.label, stageCloses: stage.closes },
         summary: `Move deal "${target.title}" to ${stage.label}`,
       },
       ctx,
@@ -165,6 +166,23 @@ export async function runTool(actor, ctx, call) {
 }
 
 /**
+ * A confirm is consent to what the card said. A stage since renamed, removed or changed in what it closes is refused.
+ * @param {string} orgId
+ * @param {{ stageKey: string, stageLabel?: string, stageCloses?: string | null }} shown The stored arguments.
+ * @returns {Promise<void>}
+ * @throws {import('../utils/http.js').AppError} 409 STAGE_CHANGED
+ */
+async function assertStageAsShown(orgId, { stageKey, stageLabel, stageCloses }) {
+  if (stageLabel === undefined) return // proposed before the name was kept
+  const stage = (await deals.pipelineOf(orgId)).stages.find((s) => s.key === stageKey)
+  const refuse = (/** @type {string} */ what) =>
+    conflict(`${what}, so the deal was not moved. Ask again.`, 'STAGE_CHANGED')
+  if (!stage) throw refuse(`The stage "${stageLabel}" was removed from the pipeline`)
+  if (stage.label !== stageLabel) throw refuse(`The stage "${stageLabel}" is now called "${stage.label}"`)
+  if (stage.closes !== stageCloses) throw refuse(`What the stage "${stageLabel}" does to a deal has changed`)
+}
+
+/**
  * Runs a confirmed action as the confirming user, through the normal services: permission, ownership, references in the
  * org and the audit entry and outbox event all happen there, exactly as for a request to the route.
  * @param {AuthUser} actor
@@ -177,6 +195,7 @@ export async function executeAction(actor, action, { session } = {}) {
   need(actor, 'write')
   const a = action.args
   if (action.tool === 'move_deal_stage') {
+    await assertStageAsShown(actor.orgId, a)
     const deal = await deals.moveStage(actor, a.dealId, a.stageKey, undefined, undefined, { session })
     return { recordType: 'deal', recordId: String(deal._id) }
   }

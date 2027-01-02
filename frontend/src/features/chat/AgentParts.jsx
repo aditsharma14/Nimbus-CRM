@@ -79,7 +79,8 @@ function ProposalCard({ proposal, onChange }) {
       else if (code === 'ACTION_NOT_PENDING') onChange(proposal.id, { state: 'handled' })
       else {
         setProblem(apiErrorMessage(err))
-        if (status === 403 || status === 404) onChange(proposal.id, { state: 'failed' })
+        // Closed by the server: refused for good, so the buttons go.
+        if (status === 403 || status === 404 || code === 'STAGE_CHANGED') onChange(proposal.id, { state: 'failed' })
       }
     } finally {
       setBusy(false)
