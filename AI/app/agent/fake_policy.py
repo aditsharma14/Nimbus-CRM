@@ -20,7 +20,7 @@ TASK = re.compile(
 SHOW = re.compile(r"\b(?:show|open|get|tell me about) (?:the )?(?P<kind>lead|deal) (?P<name>.+?)\s*[.!?]?$", re.I)
 LIST = re.compile(
     r"\b(?:which|what|list|show)(?: me)?(?: all)? (?:(?P<mine>my) |(?P<who>[\w-]+(?: [\w-]+)?)['’]s )?deals"
-    r" (?:are )?(?:in|at) (?:the )?(?P<stage>[\w -]+?)(?: stage)?\s*[.!?]?$",
+    r" (?:are )?(?:in|at) (?:the )?(?P<stage>[\w-]+(?: [\w-]+){0,7}?)(?: stage)?\s*[.!?]?$",
     re.I,
 )
 PER_STAGE = re.compile(r"\bdeals\b.*\b(?:each|per|by) stage\b", re.I)

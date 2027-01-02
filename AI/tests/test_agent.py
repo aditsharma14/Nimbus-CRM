@@ -2,9 +2,11 @@
 
 import asyncio
 import re
+import time
 
 import pytest
 
+from app.agent.fake_policy import LIST
 from app.agent.models import StepRequest, validate_call
 from app.agent.prompt import build
 from app.agent.service import AgentOutputError, parse_output, step
@@ -173,3 +175,12 @@ class TestEndpoint:
                 "/v1/agent/step", json={"orgId": ORG, "question": "x"}, headers=AUTH
             )
             assert res.status_code == status
+
+
+@pytest.mark.parametrize("filler", [" ", "a  "])
+def test_the_fake_policy_reads_a_long_run_of_spaces_in_linear_time(filler: str) -> None:
+    # CodeQL py/polynomial-redos: the stage name and the trailing spaces could both claim the same run.
+    question = "list deals in x" + filler * 40_000 + "@"
+    started = time.perf_counter()
+    assert LIST.search(question) is None
+    assert time.perf_counter() - started < 1.0
