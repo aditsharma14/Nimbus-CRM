@@ -385,3 +385,25 @@ reverse lookup. After the fix the five mail-server test files pass (72); the ful
 Frontend 1353 passed, e2e 72, demo e2e 8, lint, format, size, budget (initial JS 126.7 of 130.5 kB) ok; AI 332 passed.
 
 **Next:** review Chat; run `compare_prompts groq` with a key; tasks and phone lists, pipeline, calendar.
+
+## 2027-01-02 · Chat review follow-ups: list_deals, completion dates, stage names, deploy rehearsal
+
+**Goal:** close the gaps found in the Chat review before tasks and phone lists.
+
+**Changed:**
+
+- Agent tool `list_deals` (a stage by name or key, optional owner; 20 at most with the total; valid names for an unknown
+  stage), through the deals list and board services; prompt `agent/2`; `contracts/agent-tools.json`; 11 eval cases; demo.
+- The confirm card shows the stage's name; a stage renamed, removed or re-purposed before the confirm is a 409
+  `STAGE_CHANGED`.
+- Tests that `completedAt` is server-set on every path and survives edits.
+- Ledger pages' background now reaches the bottom of the window.
+- [docs/deploy.md](docs/deploy.md): the order for this release.
+
+**Verified:** full backend suite twice in a row, both 2578 passed, 2 skipped, 0 failed. Frontend 1355, AI 334 (1
+skipped), e2e 73, demo e2e 8, lint, types, format, docs, size, budget (initial JS 126.7 of 130.5 kB) ok. Deploy steps
+rehearsed on a copy of a database made by `main` (base compose file, not the production overlay).
+
+**Not proven:** a real model choosing `list_deals` (fake provider only).
+
+**Next:** review; tasks and phone lists, pipeline, calendar.
