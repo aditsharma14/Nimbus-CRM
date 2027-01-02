@@ -67,6 +67,8 @@ def _deal_list(result: dict[str, Any]) -> str:
     total = result.get("total", len(deals))
     listed = "; ".join(f"{d.get('title')} ({d.get('currency')} {d.get('value')}) [{d.get('ref')}]" for d in deals)
     cut = f" Showing the {len(deals)} highest-value of {total}." if result.get("truncated") else ""
+    if result.get("mixedCurrencies"):
+        cut = f" {result.get('note', 'The list mixes currencies.')}"
     return f"{total} {'deal is' if total == 1 else 'deals are'} in {stage}: {listed}.{cut}"
 
 

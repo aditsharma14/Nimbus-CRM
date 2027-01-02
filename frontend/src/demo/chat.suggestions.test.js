@@ -71,6 +71,20 @@ describe('the suggested questions, in the demo', () => {
     expect(unknown.citations).toEqual([])
   })
 
+  it('a stage with two currencies is grouped by currency, says so, and names each amount in its own', async () => {
+    const made = await api.post('/deals', {
+      title: 'Dollar deal',
+      value: 9000,
+      currency: 'USD',
+      stageKey: 'negotiation',
+    })
+    expect(made.status).toBe(201)
+    const listed = await ask('Which deals are in negotiation?')
+    expect(listed.text).toContain('These deals are in INR and USD. Amounts in different currencies are not compared')
+    expect(listed.text).toContain('$9,000')
+    expect(listed.citations.at(-1).title).toBe('Deal Dollar deal')
+  })
+
   it('a deal found by name says its stage by name, never "undefined"', async () => {
     expect((await ask('What about Deccan Pharma?')).text).not.toContain('undefined')
   })

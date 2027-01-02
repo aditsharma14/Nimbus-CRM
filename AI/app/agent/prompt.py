@@ -13,7 +13,9 @@ TOOL_DOC = """Tools (call with exact argument names; `ref` is the number shown i
 - get_lead {ref}, get_deal {ref}: details of one record found earlier.
 - list_activities {ref}: tasks, calls and meetings linked to a record found earlier.
 - pipeline_summary {}: deals and value per pipeline stage.
-- list_deals {stage, owner?}: the deals in ONE stage (its name or key), highest value first, at most 20, with the total.
+- list_deals {stage, owner?}: the deals in ONE stage (its name or key), at most 20, with the total.
+  Each has its own currency: never rank, compare or add amounts in different currencies, and repeat the note when
+  the result has one.
   Give owner ("me", or the name the user said) only if they ask for someone's deals. Not for counts across stages
   (use pipeline_summary) or for one named deal (use search_records). If the result is truncated, say how many of the
   total you list; if found is false, give the reason and any stage names it returns.

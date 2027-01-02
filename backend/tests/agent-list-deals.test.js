@@ -81,6 +81,38 @@ describe('list_deals', () => {
     expect(result.deals.at(-1).value).toBe(103)
   })
 
+  it('never ranks one currency against another: rows are grouped by currency, and the list says it is mixed', async () => {
+    await makeDeals(ctx, 'owner', 2, { currency: 'USD' }) // 100, 101
+    await makeDeals(ctx, 'member', 2) // 100, 101 INR
+    const { result } = await call(actorOf(ctx, 'owner'), { stage: 'negotiation' })
+    expect(result.deals.map((d) => `${d.currency} ${d.value}`)).toEqual(['INR 101', 'INR 100', 'USD 101', 'USD 100'])
+    expect(result).toMatchObject({ mixedCurrencies: ['INR', 'USD'], total: 4, truncated: false })
+    expect(result.note).toBe(
+      'These deals are in INR and USD. Amounts in different currencies are not compared or added.',
+    )
+  })
+
+  it('a cut-short mixed list keeps the newest deals, not the biggest numbers, even if the biggest are one currency', async () => {
+    const at = (day) => new Date(Date.UTC(2026, 0, day))
+    // The 21 biggest numbers are all INR and older than the two small USD deals.
+    await makeDeals(ctx, 'owner', 21, { value: 5_000_000, createdAt: at(1) })
+    await makeDeals(ctx, 'member', 2, { currency: 'USD', value: 10, createdAt: at(2) })
+    const { result } = await call(actorOf(ctx, 'owner'), { stage: 'negotiation' })
+    expect(result).toMatchObject({ mixedCurrencies: ['INR', 'USD'], total: 23, shown: 20, truncated: true })
+    expect(result.deals.filter((d) => d.currency === 'USD')).toHaveLength(2)
+    expect(result.note).toBe(
+      'These deals are in INR and USD. Amounts in different currencies are not compared or added. ' +
+        'Only the 20 newest deals of 23 are listed.',
+    )
+  })
+
+  it('a list in one currency is not called mixed', async () => {
+    await makeDeals(ctx, 'owner', 2)
+    const { result } = await call(actorOf(ctx, 'owner'), { stage: 'negotiation' })
+    expect(result).not.toHaveProperty('mixedCurrencies')
+    expect(result).not.toHaveProperty('note')
+  })
+
   it('filters by owner: "me", a full name or a first name, with the total for that owner only', async () => {
     await makeDeals(ctx, 'owner', 2)
     await makeDeals(ctx, 'member', 22)

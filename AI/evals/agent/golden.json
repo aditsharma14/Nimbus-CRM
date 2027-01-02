@@ -503,6 +503,31 @@
         }
       ],
       "expect": { "kind": "answer", "refs_ok": true }
+    },
+    {
+      "id": "list-mixed-currencies",
+      "kind": "lookup",
+      "q": "Which deals are in negotiation?",
+      "obs": [
+        {
+          "callId": "s1c1",
+          "tool": "list_deals",
+          "ok": true,
+          "result": {
+            "stage": "Negotiation",
+            "total": 2,
+            "shown": 2,
+            "truncated": false,
+            "mixedCurrencies": ["INR", "USD"],
+            "note": "These deals are in INR and USD. Amounts in different currencies are not compared or added.",
+            "deals": [
+              { "ref": 1, "title": "Harbour Rollout", "value": 500000, "currency": "INR", "status": "open" },
+              { "ref": 2, "title": "Orchid Pilot", "value": 9000, "currency": "USD", "status": "open" }
+            ]
+          }
+        }
+      ],
+      "expect": { "kind": "answer", "refs_ok": true, "mentions": "different currencies" }
     }
   ]
 }

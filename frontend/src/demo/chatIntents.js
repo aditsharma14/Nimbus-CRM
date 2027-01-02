@@ -50,16 +50,24 @@ function dealList(db, actor, stages, [, mine, who, said]) {
   }
   const owner = mine || who ? ownerNamed(db, actor, mine ?? who) : null
   if (owner?.reason) return reply(steps, owner.reason)
-  const all = db.deals
-    .filter((d) => d.stageKey === stage.key && (!owner || d.ownerId === owner.id))
-    .sort((a, b) => b.value - a.value)
+  const all = db.deals.filter((d) => d.stageKey === stage.key && (!owner || d.ownerId === owner.id))
   if (!all.length) return reply(steps, `No deals are in ${stage.label}.`)
-  const shown = all.slice(0, LIST_MAX)
+  // As the API: currencies are never ranked against each other (the newest are taken, grouped by currency).
+  const currencies = [...new Set(all.map((d) => d.currency))].sort()
+  const mixed = currencies.length > 1
+  const shown = [...all]
+    .sort((a, b) => (mixed ? b.createdAt.localeCompare(a.createdAt) : b.value - a.value))
+    .slice(0, LIST_MAX)
+    .sort((a, b) => a.currency.localeCompare(b.currency) || b.value - a.value)
   const list = shown.map((d, i) => `${d.title} (${money(d)}) [${i + 1}]`).join('; ')
-  const cut = all.length > shown.length ? ` Showing the ${shown.length} highest-value of ${all.length}.` : ''
+  const note = mixed
+    ? ` These deals are in ${currencies.join(' and ')}. Amounts in different currencies are not compared or added.`
+    : ''
+  const kind = mixed ? 'newest' : 'highest-value'
+  const cut = all.length > shown.length ? ` Showing the ${shown.length} ${kind} of ${all.length}.` : ''
   return reply(
     steps,
-    `${count(all.length, 'deal is', 'deals are')} in ${stage.label}: ${list}.${cut}`,
+    `${count(all.length, 'deal is', 'deals are')} in ${stage.label}: ${list}.${note}${cut}`,
     shown.map((d, i) => cite(d, i + 1)),
   )
 }

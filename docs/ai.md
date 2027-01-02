@@ -399,7 +399,8 @@ title", "show lead X", "activities for X", "which deals are in X", "show my deal
 [ADR 0025](adr/0025-agent-plans-in-ai-executes-in-express-and-writes-need-a-confirm.md), [security.md](security.md#agent).
 
 `list_deals` takes a stage by name or key and optionally an owner ("me", a full name or a first name). It reads through
-the deals list service, returns the 20 highest-value deals and the total (from the board service when the list is cut
+the deals list service, returns at most 20 deals (the highest value first; in a stage holding more than one currency, which are never ranked
+against each other, the newest, grouped by currency, with a note saying so) and the total (from the board service when the list is cut
 short), and for an unknown stage the valid stage names. The model gets titles, values and statuses, never owners or ids.
 The tool list is shared by both services in [agent-tools.json](../contracts/agent-tools.json).
 

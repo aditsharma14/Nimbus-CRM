@@ -148,8 +148,34 @@ async function ownerNamed(actor, wanted) {
 }
 
 /**
- * The deals of one stage, highest value first, through the deals list service the Pipeline page uses. The list has no
- * total of its own, so a cut-short one takes the count from the board service (the column headings' numbers).
+ * One stage's rows and count. In one currency the biggest come first. A stage holding several is never ranked across
+ * them (500,000 INR is not more than 9,000 USD): the newest are taken instead, grouped by currency.
+ * @param {AuthUser} actor
+ * @param {string} stageKey
+ * @param {string | undefined} ownerId
+ * @returns {Promise<{ items: any[], total: number, truncated: boolean, currencies: string[] }>}
+ */
+async function stageRows(actor, stageKey, ownerId) {
+  const query = { limit: LIST_DEALS_MAX, stageKey, ...(ownerId ? { ownerId } : {}) }
+  let { items, meta } = await deals.list(actor, { ...query, sort: '-value' })
+  let total = items.length
+  let currencies = items.map((d) => d.currency)
+  if (meta.hasMore) {
+    // The list has no total of its own: the board service has the column's count and its sum per currency.
+    const column = (await board(actor, { ownerId })).stages.find((s) => s.key === stageKey)
+    total = column?.count ?? total
+    currencies = column?.totals.map((t) => t.currency) ?? currencies
+  }
+  currencies = [...new Set(currencies)].sort()
+  if (currencies.length > 1) {
+    if (meta.hasMore) ({ items } = await deals.list(actor, { ...query, sort: '-createdAt' }))
+    items = [...items].sort((a, b) => a.currency.localeCompare(b.currency) || b.value - a.value)
+  }
+  return { items, total, truncated: meta.hasMore, currencies }
+}
+
+/**
+ * The deals of one stage, through the deals list service the Pipeline page uses.
  * @param {AuthUser} actor
  * @param {import('./agentToolSupport.js').RefTable} refs
  * @param {{ stage: string, owner?: string }} args
@@ -169,24 +195,20 @@ export async function listDeals(actor, refs, args) {
     }
   const owner = args.owner ? await ownerNamed(actor, args.owner) : undefined
   if (owner && !('id' in owner)) return owner
-  const ownerId = owner?.id
-  const { items, meta } = await deals.list(actor, {
-    limit: LIST_DEALS_MAX,
-    sort: '-value',
-    stageKey: stage.key,
-    ...(ownerId ? { ownerId } : {}),
-  })
-  let total = items.length
-  if (meta.hasMore) {
-    const columns = await board(actor, { ownerId })
-    total = columns.stages.find((s) => s.key === stage.key)?.count ?? total
-  }
+  const { items, total, truncated, currencies } = await stageRows(actor, stage.key, owner?.id)
+  const mixed = currencies.length > 1
+  const notes = [
+    mixed &&
+      `These deals are in ${currencies.join(' and ')}. Amounts in different currencies are not compared or added.`,
+    truncated && `Only the ${items.length} ${mixed ? 'newest' : 'highest-value'} deals of ${total} are listed.`,
+  ].filter(Boolean)
   return {
     stage: clip(stage.label, 60),
     total,
     shown: items.length,
-    truncated: meta.hasMore,
-    ...(meta.hasMore ? { note: `Only the ${items.length} highest-value deals of ${total} are listed.` } : {}),
+    truncated,
+    ...(mixed ? { mixedCurrencies: currencies } : {}),
+    ...(notes.length ? { note: notes.join(' ') } : {}),
     deals: items.map((d) => {
       const title = clip(d.title)
       return { ref: refs.add('deal', d._id, title), title, value: d.value, currency: d.currency, status: d.status }
