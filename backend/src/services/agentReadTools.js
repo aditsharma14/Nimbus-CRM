@@ -10,6 +10,7 @@ import { listMembers } from './orgAdminService.js'
 import { stageGroups } from './stageTotalsService.js'
 
 /** @typedef {import('../types/index.js').AuthUser} AuthUser */
+/** @typedef {{ _id: unknown, title: string, value: number, currency: string, status: string }} ListedDeal */
 /** @typedef {import('./agentToolSupport.js').RecordType} RecordType */
 
 /**
@@ -153,7 +154,7 @@ async function ownerNamed(actor, wanted) {
  * @param {AuthUser} actor
  * @param {string} stageKey
  * @param {string | undefined} ownerId
- * @returns {Promise<{ items: any[], total: number, truncated: boolean, currencies: string[] }>}
+ * @returns {Promise<{ items: ListedDeal[], total: number, truncated: boolean, currencies: string[] }>}
  */
 async function stageRows(actor, stageKey, ownerId) {
   const query = { limit: LIST_DEALS_MAX, stageKey, ...(ownerId ? { ownerId } : {}) }

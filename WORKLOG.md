@@ -174,7 +174,7 @@ root in the base compose file.
 
 ---
 
-## 2026-12-27 · The last round: sign-up timing, three CRM findings, the first weekly mutation run
+## 2026-12-27 Â· The last round: sign-up timing, three CRM findings, the first weekly mutation run
 
 **Goal:** make the four sign-up cases alike in time (ADR 0044), fix CRM-1, CRM-2 and CRM-7 test first, run the weekly workflow once and read every file.
 
@@ -186,7 +186,7 @@ root in the base compose file.
 
 ---
 
-## 2026-12-27 · The relay claim's cost, four webhook and index files into the mutation matrix, two doc items
+## 2026-12-27 Â· The relay claim's cost, four webhook and index files into the mutation matrix, two doc items
 
 **Goal:** `claimNext` ran one query per due delivery and started over on every claim (about 0.5 s at 500 held, 3 s at 2,000); cover the webhook and index claim files with mutation floors; note the sign-up floor under 40 parallel sign-ups; fix four file names.
 
@@ -357,7 +357,7 @@ docs and size checks, bundle budget. Backend unchanged, its suite not run. Linux
 - `POST /activities` takes an Idempotency-Key; "Mark done" sets the status (no toggle) and refuses an ambiguous task name.
 - Header and sidebar: Ledger colours (also drawer, menus, search), no switcher-like organisation box, Settings at the bottom,
   the page named once, the shortcut hint matches the platform.
-- `design-review/eval-prompts.py` runs the lead-brief eval on prompt v2 and v3.
+- A script to run the lead-brief eval on prompt v2 and v3 (committed later as `AI/evals/compare_prompts.py`).
 
 **Verified:** backend full run 2538 passed, 2 failed, 2 skipped: one was this change's own contract-test setup (fixed), one
 an intermittent AI-job claim before its index was built (untouched code); both files pass on rerun, the full suite was not
@@ -407,3 +407,24 @@ rehearsed on a copy of a database made by `main` (base compose file, not the pro
 **Not proven:** a real model choosing `list_deals` (fake provider only).
 
 **Next:** review; tasks and phone lists, pipeline, calendar.
+
+## 2027-01-02 Â· Open items closed before the merge
+
+**Goal:** close the last findings on `ui/day-sheet` and prepare it for `main`.
+
+**Changed:**
+
+- A record deleted or edited while `AI_ENABLED=false` now reaches the search index once AI is on (deletes are always
+  queued, writes are noted in `ragdeferreds`). Existing databases: `sync-indexes.js --apply`; deletions an older version
+  missed need an index rebuild ([known issues](docs/known-issues.md)).
+- `list_deals` never ranks one currency against another: every row carries its currency and a mixed list says so.
+- The chat fills the window without scrolling the page, also with a keyboard open.
+- One `any` from the currency change removed (`any:check` failed on it); two mis-encoded bytes in this file repaired.
+
+**Verified:** each fix has a test that failed first. The AI-off case was also run on a real Qdrant container. Upgrade
+rehearsed on a copy of the MongoDB and Qdrant volumes made by `main`; an empty database passes the smoke check. Backend
+182 files, 2585 passed, 2 skipped; frontend 1356; AI 334 passed, 1 skipped; e2e 75; demo e2e 9; lint, types, format,
+docs, size, `any`, build, bundle (initial JS 126.7 of 130.5 kB) ok. The first backend run had 6 timing failures while
+another project's mutation run loaded the machine; those files passed alone and the second full run was clean.
+
+**Not proven:** a real model on `list_deals` or the new brief prompt; the keyboard on a real iPhone.

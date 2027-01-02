@@ -406,7 +406,7 @@ The tool list is shared by both services in [agent-tools.json](../contracts/agen
 
 ## Agent evals
 
-`npm run eval:agent` (fake) and `npm run eval:agent -- --provider ollama --model <name>` run the 40-case golden set
+`npm run eval:agent` (fake) and `npm run eval:agent -- --provider ollama --model <name>` run the 41-case golden set
 (`AI/evals/agent/golden.json`). **The fake provider's 100% proves the plumbing (planner, validation, prompt wiring,
 answer clean-up, the refusal path), not model quality.** On Ollama the plan step is constrained with `format` set to a
 JSON schema built from the tool argument models (`AI/app/agent/schema.py::plan_schema`: one variant per tool with its
