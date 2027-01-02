@@ -2,7 +2,7 @@
 // one at a time; when all have, the tokens go to :root and this goes away.
 export function LedgerPage({ children }) {
   return (
-    <div className="ledger -m-4 min-h-full bg-background p-4 text-text sm:-m-6 sm:p-6">
+    <div className="ledger -m-4 min-h-[calc(100%+2rem)] bg-background p-4 text-text sm:-m-6 sm:min-h-[calc(100%+3rem)] sm:p-6">
       <div className="mx-auto max-w-6xl">{children}</div>
     </div>
   )
