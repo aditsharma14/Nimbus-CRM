@@ -126,11 +126,12 @@ plus a record of what has been resolved. Newest resolutions first.
 - **Idempotency in the demo stores only successes and never answers 409:** a demo error is the same on every retry,
   and MSW answers one request at a time.
 - **The lint and test toolchains have dev-only advisories** (#30, re-counted 2026-12-21 with `npm audit`: backend 9 findings, 4 of them critical, frontend 3, one critical): `cross-spawn`, `semver` and `minimatch` under `eslint`, `eslint-plugin-jsdoc` and their plugins (the first note named minimatch only: GHSA-g3hv-75wg-m249). Nothing shipped is affected: `npm audit --omit=dev` finds 0 in both. npm's fixes are majors for some of them, so they wait for Dependabot's PRs; the risk until then is on a developer machine or in CI (a hostile glob or argument on Windows).
-- **Chat index: writes made while `AI_ENABLED=false` are not queued** (NX-07). The search index is not told about them,
-  so text deleted in that time stays searchable after AI is switched on again, and `node scripts/reindex-search.js --apply`
-  only re-sends records that still exist. Do not use the switch to ride out an outage: index jobs retry until they
-  succeed. Deletes that had already failed for good and expired before the NX-07 fix are not recoverable either. A
-  tombstone for each deleted record stays in the index forever ([ADR 0016](adr/0016-qdrant-search-index-with-mandatory-org-filter.md)).
+- **Chat index: what an older version deleted while `AI_ENABLED=false` is still in it.** Since then a deletion is queued
+  whatever the switch says, and a write made while AI is off is noted and indexed once it is on (NX-07,
+  [ADR 0016](adr/0016-qdrant-search-index-with-mandatory-org-filter.md)). Records deleted with AI off before that left
+  nothing to find them by: remove the `qdrant-data` volume and run `node scripts/reindex-search.js --apply` to rebuild
+  the index from what exists. Deletes that had failed for good and expired before the NX-07 fix are the same case. A
+  tombstone for each deleted record stays in the index forever.
 
 ## Phase 10 findings (2026-12-13)
 

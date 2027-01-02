@@ -12,6 +12,7 @@ import Note from '../models/Note.js'
 import RagIndexJob from '../models/RagIndexJob.js'
 import { contextFromTraceparent, currentTraceparent, orgLabel, withSpan } from '../telemetry/tracing.js'
 import * as aiProxy from './aiProxyService.js'
+import { deferIndex, promoteDeferred } from './ragDeferredService.js'
 import { claimNextIndex } from './ragIndexClaim.js'
 
 /** @typedef {import('../models/RagIndexJob.js').RagType} RagType */
@@ -34,7 +35,8 @@ export const MODELS = /** @type {Record<RagType, import('mongoose').Model<any>>}
 
 /**
  * Queues an index update for a record, in the write's transaction. A job already waiting for this record is reused
- * (single-flight): it will read the record when it runs, so it covers this write too. Does nothing while AI is off.
+ * (single-flight): it will read the record when it runs, so it covers this write too. A deletion is queued even while
+ * AI is off, so the text cannot outlive the record; any other write is then noted for later (ragDeferredService).
  * @param {string | mongoose.Types.ObjectId} orgId
  * @param {RagType} recordType
  * @param {string | mongoose.Types.ObjectId} recordId
@@ -43,7 +45,7 @@ export const MODELS = /** @type {Record<RagType, import('mongoose').Model<any>>}
  * @returns {Promise<void>}
  */
 export async function enqueueIndex(orgId, recordType, recordId, kind, { session } = {}) {
-  if (!env.aiEnabled) return
+  if (!env.aiEnabled && kind === 'index') return deferIndex(orgId, recordType, [recordId], { session })
   const traceparent = currentTraceparent()
   const tp = traceparent ? { traceparent } : {}
   await RagIndexJob.updateOne(
@@ -51,6 +53,19 @@ export async function enqueueIndex(orgId, recordType, recordId, kind, { session 
     { $set: { kind }, $setOnInsert: { attempts: 0, runAfter: new Date(), createdAt: new Date(), ...tp } },
     { upsert: true, session },
   )
+}
+
+/**
+ * The worker's next index job. None while AI is off: the queue waits, untouched. Once on, what was written in between
+ * is queued first.
+ * @param {string} workerId
+ * @param {{ leaseMs: number }} options
+ * @returns {Promise<IndexJob | null>}
+ */
+export async function nextIndexWork(workerId, options) {
+  if (!env.aiEnabled) return null
+  await promoteDeferred()
+  return /** @type {Promise<IndexJob | null>} */ (claimNextIndex(workerId, options))
 }
 
 /**
