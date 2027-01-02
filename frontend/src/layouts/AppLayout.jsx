@@ -73,10 +73,10 @@ export default function AppLayout() {
   const bell = <NotificationsBell {...warmUp} />
 
   return (
-    <div className="flex min-h-screen">
+    <div className="app-shell flex min-h-screen">
       <aside
         className={cn(
-          'ledger sticky top-0 hidden h-screen shrink-0 flex-col border-r border-border bg-background text-text transition-[width] duration-slow md:flex',
+          'app-sidebar ledger sticky top-0 hidden h-screen shrink-0 flex-col border-r border-border bg-background text-text transition-[width] duration-slow md:flex',
           isSidebarCollapsed ? 'w-16' : 'w-16 lg:w-64',
         )}
       >
@@ -102,7 +102,7 @@ export default function AppLayout() {
         </button>
       </aside>
 
-      <div className="flex min-h-screen min-w-0 flex-1 flex-col">
+      <div className="app-column flex min-h-screen min-w-0 flex-1 flex-col">
         <header className="ledger sticky top-0 z-header flex items-center gap-2 border-b border-border bg-surface px-4 py-2 text-text sm:px-6">
           <div className="flex min-w-0 flex-1 items-center gap-2 sm:flex-none lg:w-40">
             <Button

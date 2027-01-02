@@ -96,10 +96,15 @@ export default function ChatPage() {
   )
 
   return (
-    <LedgerPage>
+    <LedgerPage fill>
       <PageHeader
         title="Chat"
-        description="Ask a question; answers come from your own records, with sources."
+        // Dropped on a very short window (a phone keyboard open), where the conversation needs the room.
+        description={
+          <span className="[@media(max-height:36rem)]:hidden">
+            Ask a question; answers come from your own records, with sources.
+          </span>
+        }
         actions={
           <Button variant="secondary" className="md:hidden" onClick={() => setDrawer(true)}>
             <Menu size={16} strokeWidth={1.75} aria-hidden="true" />
@@ -107,7 +112,7 @@ export default function ChatPage() {
           </Button>
         }
       />
-      <div className="flex h-[calc(100dvh-18rem)] min-h-[20rem] md:h-[calc(100dvh-12rem)] gap-4">
+      <div className="flex min-h-[12rem] flex-1 gap-4">
         <aside className="hidden w-64 shrink-0 flex-col md:flex">{list}</aside>
         <section aria-label="Conversation" className="flex min-w-0 flex-1 flex-col">
           <div
